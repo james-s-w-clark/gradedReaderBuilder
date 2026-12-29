@@ -14,7 +14,7 @@ export const SAMPLES: SampleBook[] = [
     id: "mandarin-cafe",
     label: "Mandarin HSK 3→4: 雨天的咖啡馆 (Rainy-Day Café)",
     title: "雨天的咖啡馆",
-    author: "Example Author",
+    author: "Tim Budong",
     subtitle: "Mandarin Graded Reader · HSK 3→4",
     vocab: [
       "干脆|gan1cui4|might as well; simply",
