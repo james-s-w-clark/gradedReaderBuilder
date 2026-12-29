@@ -2,7 +2,7 @@
 
 **Build print-ready PDF graded readers in one click — 100% in your browser, with zero LaTeX, zero JDK, and zero server cost.**
 
-> **Live Web App:** https://graded-reader-builder.middoman94.workers.dev  
+> **Live Web App:** https://james-s-w-clark.github.io/gradedReaderBuilder/  
 > *(Looking for the 2019 Kotlin + JavaFX + XeLaTeX desktop version? It is preserved at git tag [`v1-legacy-kotlin-xelatex`](../../tree/v1-legacy-kotlin-xelatex).)*
 
 ## Why Print-Ready Graded Readers?
@@ -16,15 +16,16 @@ Digital readers already have pop-up dictionaries (Pleco, Yomitan, etc.), so the 
 
 ## Local Development & Verification
 
-Managed with [`mise`](https://mise.jdx.dev/) (pins `node = "26"`, `typst = "0.15.1"`, and `wrangler`):
+Managed with [`mise`](https://mise.jdx.dev/) (pins `node = "26"` and `typst = "0.15.1"`):
 
 ```bash
 mise install
 mise run setup    # Install web/ dependencies
 mise run dev      # Start Vite dev server
 mise run check    # Typecheck + Vitest unit tests + real Typst CLI PDF integration test + production build
-mise run deploy   # Build and deploy web/dist/ to Cloudflare
 ```
+
+Pushing to `master` automatically builds and deploys `web/dist/` to GitHub Pages via [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml).
 
 ## Docs
 
