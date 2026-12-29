@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="Build print-ready PDF graded readers in your browser with Typst WASM — automatic superscripted vocab, per-page glossaries, and underlined character names." />
+  <title>Graded Reader Builder · Browser Typst-WASM Edition</title>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <h1>Graded Reader Builder</h1>
+        <p class="subtitle">Zero-install browser PDF typesetting via Typst WASM — print &amp; read screen-free</p>
+      </div>
+      <div class="topbar-actions">
+        <label class="sample-picker">
+          <span>Example</span>
+          <select id="sampleSelect"></select>
+        </label>
+        <button type="button" class="btn btn-primary" id="compileBtn">Compile PDF</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel editor-panel" aria-label="Book inputs">
+        <div class="meta-grid">
+          <label class="field">
+            <span>Title</span>
+            <input type="text" id="titleInput" />
+          </label>
+          <label class="field">
+            <span>Author</span>
+            <input type="text" id="authorInput" />
+          </label>
+          <label class="field full">
+            <span>Subtitle / Level</span>
+            <input type="text" id="subtitleInput" placeholder="e.g. Mandarin Graded Reader · HSK 3→4" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Story <small>(start chapters with <code>Chapter 1:</code>, <code>第一章：</code>, or <code># Heading</code>)</small></span>
+          <textarea id="storyInput" rows="12" spellcheck="false"></textarea>
+        </label>
+
+        <div class="two-col">
+          <label class="field">
+            <span>Vocabulary <small>(<code>word | pinyin | meaning</code>)</small></span>
+            <textarea id="vocabInput" rows="8" spellcheck="false"></textarea>
+          </label>
+          <label class="field">
+            <span>Character Names <small>(<code>name | role</code>)</small></span>
+            <textarea id="namesInput" rows="8" spellcheck="false"></textarea>
+          </label>
+        </div>
+
+        <div class="stats-bar" id="statsBar" aria-live="polite"></div>
+      </section>
+
+      <section class="panel preview-panel" aria-label="PDF preview">
+        <div class="preview-toolbar">
+          <span class="status-text" id="statusText">Click <strong>Compile PDF</strong> to render in-browser with Typst WASM.</span>
+          <div class="preview-buttons">
+            <button type="button" class="btn btn-secondary" id="downloadTypBtn">Download .typ</button>
+            <button type="button" class="btn btn-secondary" id="downloadPdfBtn" disabled>Download PDF</button>
+          </div>
+        </div>
+
+        <div class="pdf-stage" id="pdfStage">
+          <div class="empty-state" id="emptyState">
+            <p class="empty-title">Print-ready A5 Graded Reader PDF</p>
+            <p class="empty-copy">
+              Automatically superscripts every vocabulary word with its <code>page.num</code> reference,
+              builds balanced 2-column per-page footers, underlines character names, and adds a back-of-book Vocabulary Index —
+              100% locally in your browser.
+            </p>
+          </div>
+          <iframe id="pdfFrame" title="Compiled Graded Reader PDF preview" hidden></iframe>
+        </div>
+
+        <details class="source-details">
+          <summary>Inspect generated Typst source (<code>.typ</code>)</summary>
+          <pre id="typstPreview"></pre>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
