@@ -3,6 +3,7 @@ import type { BookSavePoint } from "./pdfSavePoint";
 
 export type VocabPacing = "relaxed" | "steady" | "dense";
 export type DefinitionLanguage = "l1" | "l2-l1" | "l2";
+export type ChineseScript = "simplified" | "traditional";
 
 export interface StoryPlan {
   lengthChars: number;
@@ -31,6 +32,7 @@ export interface StoryPromptOptions {
   level: string;
   pacing?: VocabPacing;
   definitionLanguage?: DefinitionLanguage;
+  script?: ChineseScript;
   lengthChars?: number;
   /** Optional previous PDF save-point to continue as a serialized sequel! */
   previousBook?: BookSavePoint | null;
@@ -69,6 +71,14 @@ export function buildStoryPrompt(opts: StoryPromptOptions): string {
     : "";
 
   const defLang: DefinitionLanguage = opts.definitionLanguage ?? "l1";
+  const script: ChineseScript = opts.script ?? "simplified";
+  const scriptLabel =
+    script === "traditional" ? "Traditional Chinese (繁體中文)" : "Simplified Chinese (简体中文)";
+  const scriptInstruction =
+    script === "traditional"
+      ? `Write the entire story, title, character names, grammar patterns, exercises, and \`===VOCAB===\` headwords in **Traditional Chinese (繁體中文)** (convert any Simplified target words below into their exact Traditional forms so they match the story).`
+      : `Write the entire story, title, character names, grammar patterns, exercises, and \`===VOCAB===\` headwords in **Simplified Chinese (简体中文)** (convert any Traditional target words below into their exact Simplified forms so they match the story).`;
+
   const vocabFormatHint =
     defLang === "l2"
       ? `<Word> | <tone-marked pinyin> | <very simple HSK 1–2 Chinese explanation — never use harder words than the target word>`
@@ -76,9 +86,10 @@ export function buildStoryPrompt(opts: StoryPromptOptions): string {
         ? `<Word> | <tone-marked pinyin> | <very simple HSK 1–2 Chinese explanation> (<concise English backup>)`
         : `<Word> | <tone-marked pinyin> | <concise English meaning>`;
 
-  return `Write an engaging, natural Mandarin Chinese graded-reader short story (~${lengthChars} Chinese characters, ${plan.chapters} short chapters, roughly ${plan.estimatedPages} pages) at **${opts.level}** level.
+  return `Write an engaging, natural Mandarin Chinese graded-reader short story (~${lengthChars} Chinese characters, ${plan.chapters} short chapters, roughly ${plan.estimatedPages} pages) at **${opts.level}** level in **${scriptLabel}**.
 
 Genre / vibe: **${opts.genre}**
+Script: ${scriptInstruction}
 ${sequelBlock}
 Requirements:
 1. Naturally weave in **ALL** of these target vocabulary words from my Anki deck:

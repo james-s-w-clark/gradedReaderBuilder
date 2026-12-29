@@ -96,6 +96,16 @@ describe("storyPrompt", () => {
     expect(prompt).toContain("Spaced recycling (3–5× per word)");
     expect(prompt).toContain("No surprise literary vocab");
     expect(prompt).toContain("干脆 (gāncuì)");
+    expect(prompt).toContain("Simplified Chinese (简体中文)");
+
+    const tradPrompt = buildStoryPrompt({
+      targetVocab: [{ word: "干脆", extra: "gāncuì", meaning: "might as well" }],
+      genre: "Slice of Life",
+      level: "HSK 3→4",
+      script: "traditional",
+    });
+    expect(tradPrompt).toContain("Traditional Chinese (繁體中文)");
+    expect(tradPrompt).toContain("convert any Simplified target words");
 
     const bridgePrompt = buildStoryPrompt({
       targetVocab: [{ word: "干脆", extra: "gāncuì", meaning: "might as well" }],

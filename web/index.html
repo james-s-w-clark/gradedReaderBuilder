@@ -119,6 +119,19 @@
               </select>
             </label>
           </div>
+          <fieldset class="field radio-field">
+            <legend>Script</legend>
+            <div class="radio-pills">
+              <label class="radio-pill">
+                <input type="radio" name="promptScript" value="simplified" checked />
+                <span>Simplified (简体)</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="promptScript" value="traditional" />
+                <span>Traditional (繁體)</span>
+              </label>
+            </div>
+          </fieldset>
           <button type="button" class="btn btn-primary" id="copyPromptBtn">Copy Prompt for ChatGPT / Claude / Gemini</button>
           <p class="anki-status" id="promptCopyStatus">Copies a structured prompt with your target words and exact section markers.</p>
         </div>

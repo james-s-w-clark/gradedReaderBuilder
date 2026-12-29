@@ -25,6 +25,7 @@ import {
   buildStoryPrompt,
   computeStoryPlan,
   parseAiStoryResponse,
+  type ChineseScript,
   type DefinitionLanguage,
   type VocabPacing,
 } from "./core/storyPrompt";
@@ -445,6 +446,8 @@ el.copyPromptBtn.addEventListener("click", async () => {
   }
 
   const pacing = el.promptPacingSelect.value as VocabPacing;
+  const scriptEl = document.querySelector<HTMLInputElement>('input[name="promptScript"]:checked');
+  const script: ChineseScript = scriptEl?.value === "traditional" ? "traditional" : "simplified";
   const plan = computeStoryPlan(targetVocab.length, pacing);
   const prompt = buildStoryPrompt({
     targetVocab,
@@ -453,6 +456,7 @@ el.copyPromptBtn.addEventListener("click", async () => {
     level: el.promptLevelSelect.value,
     pacing,
     definitionLanguage: el.promptGlossLangSelect.value as DefinitionLanguage,
+    script,
     previousBook: loadedPrevBook,
   });
 
