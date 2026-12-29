@@ -1,4 +1,5 @@
 import type { VocabEntry } from "./parser";
+import type { BookSavePoint } from "./pdfSavePoint";
 
 export type VocabPacing = "relaxed" | "steady" | "dense";
 
@@ -11,7 +12,6 @@ export interface StoryPlan {
 
 export function computeStoryPlan(targetWordCount: number, pacing: VocabPacing = "steady"): StoryPlan {
   const count = Math.max(4, targetWordCount);
-  // ~200-220 Chinese characters comfortably fit on one A5 graded-reader page (12pt + footer)
   const charsPerWord = pacing === "relaxed" ? 100 : pacing === "dense" ? 55 : 75;
   const rawChars = count * charsPerWord;
   const lengthChars = Math.max(450, Math.round(rawChars / 100) * 100);
@@ -30,13 +30,17 @@ export interface StoryPromptOptions {
   level: string;
   pacing?: VocabPacing;
   lengthChars?: number;
+  /** Optional previous PDF save-point to continue as a serialized sequel! */
+  previousBook?: BookSavePoint | null;
 }
 
 export interface ParsedAiStory {
   title: string;
   subtitle: string;
   names: string;
+  patterns: string;
   vocab: string;
+  exercises: string;
   story: string;
   matchedTargets: string[];
   missingTargets: string[];
@@ -58,19 +62,23 @@ export function buildStoryPrompt(opts: StoryPromptOptions): string {
           .join("、")}\n`
       : "";
 
-  return `Write an engaging, natural Mandarin Chinese graded-reader short story (~${lengthChars} Chinese characters, ${plan.chapters} short chapters, roughly ${plan.estimatedPages} A5 pages) at **${opts.level}** level.
+  const sequelBlock = opts.previousBook
+    ? `\n**Serialized Sequel Mode (Narrow Reading):** Continue the story from my previous graded reader!\n- Previous Title: ${opts.previousBook.title}\n- Returning Characters:\n${opts.previousBook.names || "(keep same characters)"}\n- Ending excerpt from previous episode:\n${opts.previousBook.story.slice(-450).trim()}\n(Keep the same characters and world, recycle a few old words naturally without re-glossing them, and focus the new glossed vocabulary on the target list below.)\n`
+    : "";
+
+  return `Write an engaging, natural Mandarin Chinese graded-reader short story (~${lengthChars} Chinese characters, ${plan.chapters} short chapters, roughly ${plan.estimatedPages} pages) at **${opts.level}** level.
 
 Genre / vibe: **${opts.genre}**
-
+${sequelBlock}
 Requirements:
 1. Naturally weave in **ALL** of these target vocabulary words from my Anki deck:
 ${targetLines}
 ${knownSample}
-2. **Steady pacing & distribution (98% comprehensible-input rule):** Introduce only **~${plan.wordsPerPageLabel} new target words per ~210 characters (per A5 page)**, spread evenly across all ${plan.chapters} chapters. Do NOT clump them all into the first paragraph.
+2. **Steady pacing & distribution (98% comprehensible-input rule):** Introduce only **~${plan.wordsPerPageLabel} new target words per ~210 characters (per page)**, spread evenly across all ${plan.chapters} chapters. Do NOT clump them all into the first paragraph.
 3. **Max 1 new target word per sentence:** Never stack two unknown words in the same sentence—keep every surrounding word comfortably within ${opts.level} so context clues carry the meaning naturally.
 4. **Spaced recycling (3–5× per word):** Reuse each target word **3 to 5 times** across later paragraphs and chapters (mixing natural dialogue and narration) so it actually sticks.
 5. **No surprise literary vocab:** Stay comfortably within ${opts.level} for the rest of the text (~98% known). Avoid unglossed idioms (成语) or rare literary words so the only new friction on the page is the target vocab.
-6. Give 2–3 memorable characters simple Chinese names.
+6. Include **2–4 level-appropriate grammar patterns / collocations** in \`===PATTERNS===\` and **3 short retrieval exercises per chapter** (1 comprehension question, 1 fill-in-the-blank cloze using chapter vocab, 1 speaking/writing prompt) in \`===EXERCISES===\`.
 7. Return your response **ONLY** using the exact section markers below (no extra commentary before or after):
 
 ===TITLE===
@@ -82,9 +90,17 @@ Mandarin Graded Reader · ${opts.level}
 ===NAMES===
 <Character Name> | <tone-marked pinyin> | <Brief English role>
 
+===PATTERNS===
+<Grammar pattern / collocation> | <tone-marked pinyin> | <Concise English explanation>
+
 ===VOCAB===
 <Word> | <tone-marked pinyin> | <concise English meaning>
-(Include all target words used in the story, plus any extra non-${opts.level} words you introduced.)
+
+===EXERCISES===
+Chapter 1 Review
+- Comprehension: <simple Chinese question>
+- Cloze: <sentence with ____ blank> (<word A> / <word B>)
+- Speak / Write: <short personal prompt in Chinese>
 
 ===STORY===
 第一章：<Chapter 1 title>
@@ -96,17 +112,12 @@ Mandarin Graded Reader · ${opts.level}
 <Paragraphs...>`;
 }
 
-const SECTION_RE = /^===\s*(TITLE|SUBTITLE|NAMES|VOCAB|STORY)\s*===$/gim;
+const SECTION_RE = /^===\s*(TITLE|SUBTITLE|NAMES|PATTERNS|VOCAB|EXERCISES|STORY)\s*===$/gim;
 
-/**
- * Tolerantly parses a structured AI response using ===TITLE=== ... ===STORY=== markers
- * (automatically stripping surrounding markdown code fences if the AI wrapped its reply).
- */
 export function parseAiStoryResponse(
   raw: string,
   expectedTargetWords: string[] = []
 ): ParsedAiStory {
-  // Strip outer markdown ``` fences if present
   const cleaned = raw
     .trim()
     .replace(/^```[a-zA-Z]*\r?\n/, "")
@@ -137,7 +148,9 @@ export function parseAiStoryResponse(
     title: sections.TITLE ?? "",
     subtitle: sections.SUBTITLE ?? "",
     names: sections.NAMES ?? "",
+    patterns: sections.PATTERNS ?? "",
     vocab: sections.VOCAB ?? "",
+    exercises: sections.EXERCISES ?? "",
     story,
     matchedTargets,
     missingTargets,

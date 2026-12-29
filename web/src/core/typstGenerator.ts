@@ -4,11 +4,18 @@ import type { ReaderInput } from "./parser";
 export type SuperscriptMode = "every" | "first";
 export type BodyFontMode = "serif" | "sans";
 export type GlossaryPosition = "front" | "back";
+export type GlossLayout = "footer" | "margin";
+export type NameStyle = "underline" | "italic" | "bold";
 
 export interface ReaderLayoutOptions {
   superscriptMode?: SuperscriptMode;
   bodyFont?: BodyFontMode;
   glossaryPosition?: GlossaryPosition;
+  glossLayout?: GlossLayout;
+  nameStyle?: NameStyle;
+  includeExercises?: boolean;
+  /** Optional encoded save-point payload embedded in PDF metadata (Subject/description). */
+  savePointPayload?: string;
 }
 
 export interface TypstBuildResult {
@@ -21,7 +28,6 @@ function escapeTypstString(value: string): string {
 }
 
 function escapeTypstContent(value: string): string {
-  // Escape characters that carry special syntax in Typst markup mode
   return value.replace(/([\\#*_$@`<>\[\]])/g, "\\$1");
 }
 
@@ -43,15 +49,32 @@ export function generateTypstDocument(
   const superscriptMode: SuperscriptMode = options.superscriptMode ?? "every";
   const bodyFont: BodyFontMode = options.bodyFont ?? "serif";
   const glossaryPosition: GlossaryPosition = options.glossaryPosition ?? "front";
+  const glossLayout: GlossLayout = options.glossLayout ?? "footer";
+  const nameStyle: NameStyle = options.nameStyle ?? "underline";
+  const includeExercises: boolean = options.includeExercises ?? true;
 
   const annotated = annotateStory(input.story, input.vocab, input.names);
+  const patterns = input.patterns ?? [];
+  const exercises = includeExercises ? (input.exercises ?? []) : [];
+
   const title = escapeTypstString(input.title.trim() || "Untitled Graded Reader");
   const author = escapeTypstString(input.author.trim() || "Anonymous");
   const subtitle = escapeTypstString(input.subtitle.trim());
+  const descriptionArg = options.savePointPayload
+    ? `, description: "${escapeTypstString(options.savePointPayload)}"`
+    : "";
 
+  const paper = glossLayout === "margin" ? "a4" : "a5";
   const sansFonts = `("Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Libertinus Sans", "New Computer Modern")`;
   const serifFonts = `("Noto Serif SC", "Songti SC", "STSong", "Noto Sans SC", "PingFang SC", "Libertinus Serif", "New Computer Modern")`;
   const bodyFontList = bodyFont === "serif" ? serifFonts : sansFonts;
+
+  const charnameDef =
+    nameStyle === "italic"
+      ? `#let charname(word) = box(skew(ax: -11deg, text(fill: rgb("#0f766e"), word)))`
+      : nameStyle === "bold"
+        ? `#let charname(word) = text(weight: "semibold", fill: rgb("#0f766e"), word)`
+        : `#let charname(word) = underline(offset: 2.5pt, stroke: 0.75pt + rgb("#0f766e"), word)`;
 
   const repeatSuperscriptBody =
     superscriptMode === "every"
@@ -73,21 +96,19 @@ export function generateTypstDocument(
 #let ui-font = ${sansFonts}
 #let body-font = ${bodyFontList}
 
-#set document(title: book-title, author: book-author)
+#set document(title: book-title, author: book-author${descriptionArg})
 
-// Font fallback chain: works in browser WASM (Noto Serif/Sans SC) and local Typst CLI
 #set text(
   font: body-font,
-  size: 12pt,
+  size: ${glossLayout === "margin" ? "12.5pt" : "12pt"},
   lang: "zh",
 )
 
 #set par(leading: 1.05em, spacing: 1.15em, justify: false)
 
-// Underline character names cleanly
-#let charname(word) = underline(offset: 2.5pt, stroke: 0.75pt + rgb("#0f766e"), word)
+${charnameDef}
 
-// Superscripted vocab marker raised cleanly to top-right shoulder so it doesn't break reading flow
+// Superscripted vocab marker raised cleanly to top-right shoulder
 #let vocab-tag(label-text) = {
   h(0.06em, weak: true)
   super(
@@ -110,7 +131,7 @@ export function generateTypstDocument(
   }
 }
 
-#let format-footer-item(item, page-num) = {
+#let format-gloss-item(item, page-num) = {
   let extra-part = if item.extra != none { [ #text(style: "italic", fill: rgb("#475569"))[#item.extra]] } else { [] }
   grid(
     columns: (1.9em, 1fr),
@@ -121,7 +142,7 @@ export function generateTypstDocument(
 }
 
 // --- Title Page ---
-#page(paper: "a5", margin: (x: 20mm, y: 24mm), header: none, footer: none)[
+#page(paper: "${paper}", margin: (x: 20mm, y: 24mm), header: none, footer: none)[
   #set text(font: ui-font)
   #v(1fr)
   #align(center)[
@@ -142,7 +163,8 @@ export function generateTypstDocument(
 ]
 `;
 
-  const hasGlossary = annotated.orderedVocab.length > 0 || annotated.matchedNames.length > 0;
+  const hasGlossary =
+    annotated.orderedVocab.length > 0 || annotated.matchedNames.length > 0 || patterns.length > 0;
   const glossaryBlocks: string[] = [];
 
   if (annotated.matchedNames.length > 0) {
@@ -153,7 +175,22 @@ export function generateTypstDocument(
       const desc = ch.description ? ` #text(fill: rgb("#94a3b8"))[·] #text(fill: rgb("#334155"))[${escapeTypstContent(ch.description)}]` : "";
       glossaryBlocks.push(`#charname("${escapeTypstString(ch.name)}")${extraPart}${desc} \\`);
     }
-    glossaryBlocks.push(`#v(1.1em)`);
+    glossaryBlocks.push(`#v(1em)`);
+  }
+
+  if (patterns.length > 0) {
+    glossaryBlocks.push(`#align(center, text(font: ui-font, size: 13.5pt, weight: "bold")[Key Patterns])
+#v(0.45em)
+#block(fill: rgb("#f8fafc"), stroke: 0.5pt + rgb("#e2e8f0"), radius: 4pt, inset: 8pt, width: 100%)[
+  #set par(leading: 0.52em, spacing: 0.42em)
+${patterns
+  .map((p) => {
+    const extraPart = p.extra ? ` #text(style: "italic", fill: rgb("#475569"))[${escapeTypstContent(p.extra)}]` : "";
+    return `  *${escapeTypstContent(p.pattern)}*${extraPart} #text(fill: rgb("#94a3b8"))[·] #text(fill: rgb("#334155"))[${escapeTypstContent(p.explanation)}] \\`;
+  })
+  .join("\n")}
+]
+#v(1em)`);
   }
 
   if (annotated.orderedVocab.length > 0) {
@@ -163,20 +200,57 @@ export function generateTypstDocument(
 #set par(leading: 0.52em, spacing: 0.42em)
 #context {
   let all = query(<grb-vocab-first>)
-  stack(spacing: 4.5pt, ..all.map(m => format-footer-item(m.value, counter(page).at(m.location()).first())))
+  stack(spacing: 4.5pt, ..all.map(m => format-gloss-item(m.value, counter(page).at(m.location()).first())))
 }`);
   }
 
   const frontGlossarySection =
     hasGlossary && glossaryPosition === "front"
-      ? `// --- Front Matter: Characters & Vocabulary Preview ---
-#page(paper: "a5", margin: (top: 18mm, bottom: 20mm, x: 16mm), header: none, footer: none)[
+      ? `// --- Front Matter: Characters, Key Patterns & Vocabulary Preview ---
+#page(paper: "${paper}", margin: (top: 18mm, bottom: 20mm, x: 18mm), header: none, footer: none)[
   #set text(font: ui-font, size: 9.5pt)
   ${glossaryBlocks.join("\n  ")}
 ]`
       : "";
 
-  const storyPageSetup = `// --- Story Pages with Dynamic 2-Column Per-Page Vocab Footers ---
+  const storyPageSetup =
+    glossLayout === "margin"
+      ? `// --- Story Pages: Tufte-Style Wide-Margin Glosses (A4) ---
+#counter(page).update(1)
+#set page(
+  paper: "a4",
+  margin: (top: 22mm, bottom: 22mm, left: 20mm, right: 74mm),
+  header: context {
+    if counter(page).get().first() > 1 {
+      align(right, text(font: ui-font, size: 8.5pt, fill: rgb("#64748b"), book-title))
+    }
+  },
+  foreground: context {
+    let cur = counter(page).get().first()
+    let page-items = query(<grb-vocab-first>)
+      .filter(m => counter(page).at(m.location()).first() == cur)
+      .map(m => m.value)
+
+    if page-items.len() > 0 {
+      place(top + right, dx: -10mm, dy: 22mm)[
+        #block(
+          width: 58mm,
+          stroke: (left: 0.6pt + rgb("#cbd5e1")),
+          inset: (left: 8pt, top: 2pt, bottom: 4pt),
+        )[
+          #set par(leading: 0.44em, spacing: 0.35em)
+          #text(font: ui-font, size: 7.5pt, weight: "semibold", fill: rgb("#64748b"))[PAGE NOTES · COVER TO SELF-TEST]
+          #v(4pt)
+          #text(font: ui-font, size: 8.2pt)[
+            #stack(spacing: 5.5pt, ..page-items.map(it => format-gloss-item(it, cur)))
+          ]
+        ]
+      ]
+    }
+  },
+  footer: context align(center, text(font: ui-font, size: 9pt, fill: rgb("#64748b"))[#counter(page).get().first()]),
+)`
+      : `// --- Story Pages with Dynamic 2-Column Per-Page Vocab Footers (A5) ---
 #counter(page).update(1)
 #set page(
   paper: "a5",
@@ -205,8 +279,8 @@ export function generateTypstDocument(
         #grid(
           columns: (1fr, 1fr),
           column-gutter: 10pt,
-          stack(spacing: 3.5pt, ..left-items.map(it => format-footer-item(it, cur))),
-          stack(spacing: 3.5pt, ..right-items.map(it => format-footer-item(it, cur))),
+          stack(spacing: 3.5pt, ..left-items.map(it => format-gloss-item(it, cur))),
+          stack(spacing: 3.5pt, ..right-items.map(it => format-gloss-item(it, cur))),
         )
       ]
       v(4pt)
@@ -215,12 +289,49 @@ export function generateTypstDocument(
   },
 )`;
 
+  const exercisesByChapter = new Map<number, typeof exercises[number]>();
+  for (const ex of exercises) {
+    exercisesByChapter.set(ex.chapterIndex, ex);
+  }
+
+  function renderExercisePage(chapterNum: number): string | null {
+    const ex = exercisesByChapter.get(chapterNum);
+    if (!ex || ex.items.length === 0) return null;
+    exercisesByChapter.delete(chapterNum);
+
+    const rows = ex.items
+      .map(
+        (item, idx) =>
+          `  #block(inset: (bottom: 6pt))[
+    *${idx + 1}.* ${escapeTypstContent(item)}
+    #v(1.1em)
+    #line(length: 100%, stroke: 0.4pt + rgb("#cbd5e1"))
+  ]`
+      )
+      .join("\n");
+
+    return `#pagebreak()
+#block(width: 100%)[
+  #set text(font: ui-font, size: 10pt)
+  #set par(leading: 0.65em, spacing: 0.55em)
+  #align(center)[
+    #text(size: 13pt, weight: "bold")[${escapeTypstContent(ex.heading)}]
+    #v(0.2em)
+    #text(size: 8.5pt, fill: rgb("#64748b"))[Retrieval Practice · Try answering without looking back]
+  ]
+  #v(0.8em)
+${rows}
+]`;
+  }
+
   const bodyLines: string[] = [];
   let chapterIndex = 0;
 
   for (const block of annotated.blocks) {
     if (block.kind === "chapter") {
       if (chapterIndex > 0) {
+        const exPage = renderExercisePage(chapterIndex);
+        if (exPage) bodyLines.push(exPage);
         bodyLines.push("#pagebreak()");
       }
       chapterIndex += 1;
@@ -232,11 +343,21 @@ export function generateTypstDocument(
     }
   }
 
+  // Render exercises for the final chapter (or any remaining chapter exercises)
+  if (chapterIndex > 0) {
+    const lastEx = renderExercisePage(chapterIndex);
+    if (lastEx) bodyLines.push(lastEx);
+  }
+  for (const remainingChapter of exercisesByChapter.keys()) {
+    const exPage = renderExercisePage(remainingChapter);
+    if (exPage) bodyLines.push(exPage);
+  }
+
   const backGlossarySection =
     hasGlossary && glossaryPosition === "back"
-      ? `// --- Back Matter: Characters & Vocabulary Index ---
+      ? `// --- Back Matter: Characters, Key Patterns & Vocabulary Index ---
 #pagebreak()
-#set page(footer: context align(center, text(font: ui-font, size: 9pt, fill: rgb("#64748b"))[#counter(page).get().first()]))
+#set page(margin: (top: 18mm, bottom: 20mm, x: 18mm), foreground: none, footer: context align(center, text(font: ui-font, size: 9pt, fill: rgb("#64748b"))[#counter(page).get().first()]))
 #set text(font: ui-font, size: 9.5pt)
 ${glossaryBlocks.join("\n")}`
       : "";

@@ -6,6 +6,8 @@ export interface SampleBook {
   subtitle: string;
   vocab: string;
   names: string;
+  patterns: string;
+  exercises: string;
   story: string;
 }
 
@@ -32,6 +34,20 @@ export const SAMPLES: SampleBook[] = [
       "林明|Lin2 Ming2|A software engineer learning to slow down",
       "小安|Xiao3 An1|Owner of the corner café",
     ].join("\n"),
+    patterns: [
+      "干脆 + V | gan1cui4 + V | might as well simply [do X]",
+      "难怪 + 句子 | nan2guai4 | no wonder [that happened]",
+      "虽然……但是…… | sui1ran2... dan4shi4... | although..., still...",
+    ].join("\n"),
+    exercises: `Chapter 1 Review
+- Comprehension: 林明本来打算去哪里？他为什么改变了计划？
+- Cloze: 外面雨这么大，________今天咖啡馆里这么________。(难怪 / 挤 / 熟悉)
+- Speak / Write: 下雨的时候，你喜欢在家还是去咖啡馆放松？为什么？
+
+Chapter 2 Review
+- Comprehension: 林明正在写什么样的软件？小安觉得这个想法怎么样？
+- Cloze: 小安端着热拿铁走过来，________问林明最近在忙什么。(顺便 / 可惜)
+- Speak / Write: 你觉得用纸质书学中文和用手机学中文有什么不一样？`,
     story: `第一章：突然下起雨来
 
 星期六下午，伦敦的天空突然暗了下来。林明本来打算去公园散步，可是刚走到地铁口，外面就下起了大雨。他看了看手机，决定干脆走进街角那家安静的咖啡馆。
@@ -60,7 +76,9 @@ export const SAMPLES: SampleBook[] = [
       "吃|chi1|eat",
       "软件|ruan3jian4|software",
     ].join("\n"),
-    names: "詹姆斯|James, the main character's father",
+    names: "詹姆斯|Zhan1mu3si1|James, the main character's father",
+    patterns: "",
+    exercises: "",
     story: `Chapter 1: Making language reading rewarding and fun
 
 What is a graded reader, and why does it work? The idea is that you already know about 98% of the words on the page, while the remaining 2% appear cleanly in the page footer so you never have to stop and reach for a dictionary.
