@@ -33,15 +33,23 @@
             <strong>Extract Vocab (Anki + Optional Previous PDF)</strong>
           </div>
           <label class="file-drop">
-            <input type="file" id="ankiFileInput" accept=".apkg,.txt,.tsv" />
-            <span>Drop or choose Anki <code>.apkg</code> or <code>.txt</code> export</span>
+            <input type="file" id="ankiFileInput" accept=".apkg,.anki2,.anki21,.txt,.tsv" />
+            <span>Drop or choose Anki <code>.apkg</code>, <code>.anki2</code>, or <code>.txt</code> export</span>
           </label>
+          <details class="mini-help">
+            <summary>How do I export my Anki deck?</summary>
+            <p>
+              <strong>Anki Desktop:</strong> Click the gear icon next to a deck → <strong>Export</strong> → <strong>Anki Deck Package (.apkg)</strong> (keep <em>Include scheduling info</em> checked).<br />
+              <strong>AnkiDroid:</strong> Long-press a deck → <strong>Export</strong> → <strong>.apkg</strong>.<br />
+              <em>Note: <a href="https://ankiweb.net/decks" target="_blank" rel="noopener">AnkiWeb</a> doesn't offer deck downloads—export from Anki Desktop or AnkiDroid instead.</em>
+            </p>
+          </details>
           <label class="file-drop">
             <input type="file" id="prevPdfInput" accept=".pdf" />
             <span>Optional: drop a previous <code>.pdf</code> save point to continue as a sequel or restore</span>
           </label>
           <div class="inline-actions" id="prevPdfActions" hidden>
-            <button type="button" class="btn btn-secondary" id="restorePdfBtn">Restore PDF into Editor</button>
+            <button type="button" class="btn btn-primary" id="restorePdfBtn">Restore &amp; Preview PDF</button>
             <button type="button" class="btn btn-secondary" id="clearPrevPdfBtn">Clear Sequel</button>
           </div>
           <p class="anki-status" id="prevPdfStatus"></p>

@@ -444,3 +444,22 @@ textarea:focus-visible {
 .extra-inputs-grid {
   margin-top: 0.65rem;
 }
+
+.mini-help {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.mini-help summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.mini-help p {
+  margin: 0.35rem 0 0;
+  line-height: 1.5;
+}
+
+.mini-help a {
+  color: var(--accent);
+}

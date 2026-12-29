@@ -72,6 +72,7 @@ const el = {
   pdfFrame: document.getElementById("pdfFrame") as HTMLIFrameElement,
   typstPreview: document.getElementById("typstPreview") as HTMLPreElement,
   ankiFileInput: document.getElementById("ankiFileInput") as HTMLInputElement,
+  ankiStudio: document.getElementById("ankiStudio") as HTMLDetailsElement,
   prevPdfInput: document.getElementById("prevPdfInput") as HTMLInputElement,
   prevPdfActions: document.getElementById("prevPdfActions") as HTMLDivElement,
   restorePdfBtn: document.getElementById("restorePdfBtn") as HTMLButtonElement,
@@ -352,7 +353,7 @@ el.ankiFileInput.addEventListener("change", async () => {
 
   el.ankiStatus.textContent = `Reading ${file.name} locally in browser…`;
   try {
-    if (file.name.toLowerCase().endsWith(".apkg")) {
+    if (/\.(apkg|anki2|anki21)$/i.test(file.name)) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       loadedAnkiDeck = await parseApkgBytes(bytes);
     } else {
@@ -411,16 +412,18 @@ el.restorePdfBtn.addEventListener("click", () => {
   el.namesInput.value = s.names;
   el.patternsInput.value = s.patterns;
   el.exercisesInput.value = s.exercises;
-  if (s.options.glossLayout) el.glossLayoutSelect.value = s.options.glossLayout;
-  if (s.options.nameStyle) el.nameStyleSelect.value = s.options.nameStyle;
-  if (typeof s.options.includeExercises === "boolean") {
+  if (s.options?.glossLayout) el.glossLayoutSelect.value = s.options.glossLayout;
+  if (s.options?.nameStyle) el.nameStyleSelect.value = s.options.nameStyle;
+  if (typeof s.options?.includeExercises === "boolean") {
     el.includeExercisesSelect.value = String(s.options.includeExercises);
   }
-  if (s.options.superscriptMode) el.superscriptModeSelect.value = s.options.superscriptMode;
-  if (s.options.bodyFont) el.bodyFontSelect.value = s.options.bodyFont;
-  if (s.options.glossaryPosition) el.glossaryPositionSelect.value = s.options.glossaryPosition;
+  if (s.options?.superscriptMode) el.superscriptModeSelect.value = s.options.superscriptMode;
+  if (s.options?.bodyFont) el.bodyFontSelect.value = s.options.bodyFont;
+  if (s.options?.glossaryPosition) el.glossaryPositionSelect.value = s.options.glossaryPosition;
   refreshSourceAndStats();
   el.prevPdfStatus.textContent = `Restored "${s.title}" into editor!`;
+  el.ankiStudio.open = false;
+  void compilePdf();
 });
 
 el.clearPrevPdfBtn.addEventListener("click", () => {

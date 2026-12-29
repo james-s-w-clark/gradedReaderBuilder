@@ -150,7 +150,7 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
     expect(marginFull).toContain("Chapter 1 Review");
 
     // Upload the just-downloaded PDF back as a Save Point and verify restore works!
-    await page.locator("#ankiStudio summary").click();
+    await page.locator("#ankiStudio > summary").click();
     await page.setInputFiles("#prevPdfInput", marginPdfPath!);
     await expect(page.locator("#prevPdfStatus")).toContainText('Loaded save point: "雨天的咖啡馆"');
 
@@ -159,9 +159,11 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
     await expect(page.locator("#downloadPdfBtn")).toBeDisabled();
     await expect(page.locator("#statusText")).toContainText("Changes made since last compile");
 
-    // Clicking Restore PDF restores the original saved title!
+    // Clicking Restore PDF restores the original saved title, closes the studio, and recompiles!
     await page.click("#restorePdfBtn");
     await expect(page.locator("#titleInput")).toHaveValue("雨天的咖啡馆");
+    await expect(page.locator("#ankiStudio")).not.toHaveAttribute("open", "");
+    await expect(page.locator("#statusText")).toContainText("Save point embedded");
 
     expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join("; ")}`).toEqual([]);
     expect(pageErrors, `Unexpected page errors: ${pageErrors.join("; ")}`).toEqual([]);

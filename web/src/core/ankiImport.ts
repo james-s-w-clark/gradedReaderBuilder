@@ -120,19 +120,27 @@ export function parseAnkiPlainText(raw: string): AnkiImportSummary {
 }
 
 /**
- * Parses an Anki .apkg archive (supports both legacy collection.anki2/anki21
- * and modern Anki 23.10+ zstd-compressed collection.anki21b) 100% client-side.
+ * Parses a raw Anki SQLite database (collection.anki2 / collection.anki21) or .apkg archive
+ * (including modern Anki 23.10+ zstd-compressed collection.anki21b) 100% client-side.
  */
 export async function parseApkgBytes(bytes: Uint8Array): Promise<AnkiImportSummary> {
-  const files = unzipSync(bytes);
+  // Check if the user dropped a raw SQLite file ("SQLite format 3\0") directly
+  const isRawSqlite =
+    bytes.length >= 16 &&
+    String.fromCharCode(...bytes.subarray(0, 15)) === "SQLite format 3";
 
   let sqliteBytes: Uint8Array | null = null;
-  if (files["collection.anki21b"]) {
-    sqliteBytes = zstdDecompress(files["collection.anki21b"]);
-  } else if (files["collection.anki21"]) {
-    sqliteBytes = files["collection.anki21"];
-  } else if (files["collection.anki2"]) {
-    sqliteBytes = files["collection.anki2"];
+  if (isRawSqlite) {
+    sqliteBytes = bytes;
+  } else {
+    const files = unzipSync(bytes);
+    if (files["collection.anki21b"]) {
+      sqliteBytes = zstdDecompress(files["collection.anki21b"]);
+    } else if (files["collection.anki21"]) {
+      sqliteBytes = files["collection.anki21"];
+    } else if (files["collection.anki2"]) {
+      sqliteBytes = files["collection.anki2"];
+    }
   }
 
   if (!sqliteBytes) {
