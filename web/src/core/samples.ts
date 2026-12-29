@@ -49,7 +49,7 @@ export const SAMPLES: SampleBook[] = [
     id: "classic-2019",
     label: "Classic 2019 Intro (Bilingual Demo)",
     title: "Graded Reader Builder: An Introduction",
-    author: "IdiosApps / JC",
+    author: "James Clark",
     subtitle: "Original 2019 Demo Story",
     vocab: [
       "一下|yi1xia4|for a short while",
