@@ -13,7 +13,16 @@ Digital readers already have pop-up dictionaries (Pleco, Yomitan, etc.), so the 
 - **Balanced 2-column per-page glossaries:** Each page footer automatically lists *only* the new vocabulary introduced on that page, split evenly across left and right columns.
 - **Underlined character names & back-of-book Vocabulary Index.**
 - **Automatic numbered-to-toned Pinyin:** Write `yi1xia4` or `yīxià` and both render with clean Unicode tone marks.
-- **Anki-to-Story workflow:** Drop an Anki `.apkg` or `.txt` export in your browser, pick recent/leech words, copy a structured story prompt into your own AI (or write the story yourself), paste it back, and compile a printable PDF.
+- **Anki-to-Story workflow:** Drop an Anki `.apkg` or `.txt` export in your browser, pick recent or often-forgotten words, copy a structured story prompt into your own AI (or write the story yourself), paste it back, and compile a printable PDF.
+
+## The Research Behind the Pacing
+
+The built-in **Vocab Pacing** presets (`Relaxed`, `Steady`, `Dense`) and AI story prompt rules are based on extensive-reading research rather than guesswork:
+
+- **The 98% coverage rule:** [Hu & Nation (2000)](https://nflrc.hawaii.edu/rfl/PastIssues/rfl131hu.pdf) found that learners need roughly **98% known running words** (~1 unknown word per 50 words) for smooth, unassisted reading where context clues actually work. Below **95%**, unknown words start colliding in the same sentence and reading turns into puzzle-solving.
+- **2–3 new words per A5 page:** One printed A5 Chinese page at 12pt holds ~180–220 characters (~110–140 words), so **2–3 new words per page** (`Steady`) hits the ~98% sweet spot without overwhelming the page footer.
+- **Spaced recycling beats single exposure:** Studies on incidental vocabulary learning from graded readers ([Waring & Takaki, 2003](https://nflrc.hawaii.edu/rfl/October2003/waring/waring.html); [Nation & Wang, 1999](https://nflrc.hawaii.edu/rfl/PastIssues/rfl122nation.pdf)) show that seeing a new word once rarely sticks, whereas **6–12+ spaced encounters** in meaningful context dramatically improve retention. Publishers like [Mandarin Companion](https://mandarincompanion.com/what-is-extensive-reading/) apply this by keeping total unique characters tightly bounded and recycling them across chapters.
+- **Applied in the prompt:** The generated story prompt auto-scales story length and chapter count from your target word count, limits sentences to **at most 1 new word**, asks for **3–5× spaced repetition** across dialogue and narration, and tells the AI not to sneak in unglossed literary idioms outside your HSK level.
 
 ## History & Why This Rewrite Exists
 
