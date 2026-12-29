@@ -19,8 +19,14 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
     const cases = [
       {
         id: "mandarin-cafe",
+        title: "雨天的咖啡馆",
+        author: "Tim Budong",
         expectedFilename: "雨天的咖啡馆.pdf",
-        minPages: 3,
+        minPages: 4,
+        firstVocabWord: "决定",
+        firstVocabPinyin: "juédìng",
+        firstVocabMeaning: "to decide",
+        laterPageOnlyGloss: "ruǎnjiàn",
         mustContain: [
           "雨天的咖啡馆",
           "Tim Budong",
@@ -38,8 +44,14 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
       },
       {
         id: "classic-2019",
+        title: "Graded Reader Builder: An Introduction",
+        author: "James Clark",
         expectedFilename: "Graded-Reader-Builder-An-Introduction.pdf",
         minPages: 3,
+        firstVocabWord: "一下",
+        firstVocabPinyin: "yīxià",
+        firstVocabMeaning: "for a short while",
+        laterPageOnlyGloss: null,
         mustContain: [
           "Graded Reader Builder: An Introduction",
           "James Clark",
@@ -76,14 +88,40 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
       expect(pdfBytes.length).toBeGreaterThan(10_000);
       expect(Buffer.from(pdfBytes.subarray(0, 5)).toString("ascii")).toBe("%PDF-");
 
-      // Extract real text from the compiled PDF and assert expected content
+      // Extract real text per page from the compiled PDF and assert graded-reader invariants
       const pdfDoc = await getDocumentProxy(pdfBytes);
-      const { totalPages, text } = await extractText(pdfDoc, { mergePages: true });
+      const { totalPages, text: rawPages } = await extractText(pdfDoc, { mergePages: false });
+      const pages = rawPages.map((p) => p.replace(/\s+/g, " "));
+      const fullText = pages.join("\n");
 
       expect(totalPages).toBeGreaterThanOrEqual(tc.minPages);
       for (const snippet of tc.mustContain) {
-        expect(text, `Expected PDF (${tc.id}) to contain "${snippet}"`).toContain(snippet);
+        expect(fullText, `Expected PDF (${tc.id}) to contain "${snippet}"`).toContain(snippet);
       }
+
+      // 1. Title page (page 0) has title + author, and no vocab index/footer noise
+      expect(pages[0]).toContain(tc.title);
+      expect(pages[0]).toContain(tc.author);
+      expect(pages[0]).not.toContain("Vocabulary Index");
+
+      // 2. Story page 1 (page 1) contains the first-appearance 1.1 superscript AND its footer gloss
+      expect(pages[1]).toContain("1.1");
+      expect(pages[1]).toContain(tc.firstVocabWord);
+      expect(pages[1]).toContain(tc.firstVocabPinyin);
+      expect(pages[1]).toContain(tc.firstVocabMeaning);
+
+      // 3. Per-page footer scoping: a word first introduced on Chapter 2 must NOT appear in Page 1's footer
+      if (tc.laterPageOnlyGloss) {
+        expect(pages[1]).not.toContain(tc.laterPageOnlyGloss);
+        const storyPagesAfterFirst = pages.slice(2, -1).join("\n");
+        expect(storyPagesAfterFirst).toContain(tc.laterPageOnlyGloss);
+      }
+
+      // 4. Back-of-book Vocabulary Index (last page) lists vocab with page.num references
+      const lastPage = pages[pages.length - 1];
+      expect(lastPage).toContain("Vocabulary Index");
+      expect(lastPage).toContain(`1.1 ${tc.firstVocabWord}`);
+      expect(lastPage).toContain(tc.firstVocabMeaning);
     }
 
     expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join("; ")}`).toEqual([]);
