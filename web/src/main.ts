@@ -96,12 +96,49 @@ const el = {
 
 let compilerConfigured = false;
 let currentPdfUrl: string | null = null;
+let previewSwScope: string | null = null;
 let lastTypstSource = "";
 let lastCompiledSource = "";
 let loadedAnkiDeck: AnkiImportSummary | null = null;
 let loadedPrevBook: BookSavePoint | null = null;
 let activeTargetVocab: VocabEntry[] = [];
 let activeKnownVocab: VocabEntry[] = [];
+
+async function initPdfPreviewSw(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.register("./pdf-preview-sw.js");
+    previewSwScope = reg.scope;
+  } catch {
+    // Non-fatal: falls back to blob: URLs
+  }
+}
+
+void initPdfPreviewSw();
+
+async function publishPdfToPreviewSw(bytes: Uint8Array, filename: string): Promise<string | null> {
+  if (!("serviceWorker" in navigator)) return null;
+  const controller = navigator.serviceWorker.controller;
+  if (!controller || !previewSwScope) return null;
+
+  const ok = await new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => resolve(false), 500);
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    try {
+      controller.postMessage({ type: "SET_PDF", bytes, filename }, [channel.port2]);
+    } catch {
+      clearTimeout(timer);
+      resolve(false);
+    }
+  });
+
+  if (!ok) return null;
+  return new URL(`pdf-preview/${encodeURIComponent(filename)}?v=${Date.now()}`, previewSwScope).href;
+}
 
 function ensureCompilerConfigured(): void {
   if (compilerConfigured) return;
@@ -213,9 +250,12 @@ async function compilePdf(): Promise<void> {
     const blob = new Blob([copy], { type: "application/pdf" });
     currentPdfUrl = URL.createObjectURL(blob);
 
+    const filename = `${slugifyFilename(el.titleInput.value)}.pdf`;
+    const namedPreviewUrl = await publishPdfToPreviewSw(copy, filename);
+
     el.emptyState.hidden = true;
     el.pdfFrame.hidden = false;
-    el.pdfFrame.src = currentPdfUrl;
+    el.pdfFrame.src = namedPreviewUrl ?? currentPdfUrl;
     lastCompiledSource = previewSource;
     el.downloadPdfBtn.disabled = false;
     el.downloadPdfBtn.title = "";
@@ -280,7 +320,9 @@ el.downloadPdfBtn.addEventListener("click", () => {
   const a = document.createElement("a");
   a.href = currentPdfUrl;
   a.download = `${slugifyFilename(el.titleInput.value)}.pdf`;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
 });
 
 for (const input of [
