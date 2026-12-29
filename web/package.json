@@ -11,10 +11,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@myriaddreamin/typst.ts": "0.7.0"
+    "@myriaddreamin/typst.ts": "0.7.0",
+    "fflate": "^0.8.4",
+    "fzstd": "^0.1.1",
+    "sql.js": "^1.17.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/sql.js": "^1.16.1",
     "typescript": "^5.8.0",
     "vite": "^6.2.0",
     "vitest": "^3.1.0"

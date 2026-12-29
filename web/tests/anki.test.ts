@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import {
+  cleanAnkiField,
+  detectAnkiFields,
+  parseAnkiPlainText,
+  selectAnkiTargetVocab,
+  type AnkiCardRecord,
+} from "../src/core/ankiImport";
+import { buildStoryPrompt, parseAiStoryResponse } from "../src/core/storyPrompt";
+
+describe("ankiImport", () => {
+  it("strips HTML tags, entities, and [sound:...] markers cleanly", () => {
+    expect(cleanAnkiField("<div>软件[sound:ruanjian.mp3]</div> &amp; <b>硬件</b>")).toBe("软件 & 硬件");
+  });
+
+  it("auto-detects Hanzi, pinyin, and English meaning across columns", () => {
+    expect(detectAnkiFields(["101", "干脆", "gan1cui4", "might as well"])).toEqual({
+      word: "干脆",
+      extra: "gāncuì",
+      meaning: "might as well",
+    });
+
+    expect(detectAnkiFields(["难怪", "no wonder"])).toEqual({
+      word: "难怪",
+      extra: null,
+      meaning: "no wonder",
+    });
+  });
+
+  it("parses Anki Notes in Plain Text (.txt) exports and skips # headers", () => {
+    const sampleTxt = [
+      "#separator:tab",
+      "#html:true",
+      "#notetype column:1",
+      "软件\truan3jian4\tsoftware[sound:a.mp3]",
+      "习惯\txi2guan4\t<div>be used to</div>",
+      "软件\truan3jian4\tduplicate",
+    ].join("\n");
+
+    const res = parseAnkiPlainText(sampleTxt);
+    expect(res.sourceType).toBe("txt");
+    expect(res.cards).toHaveLength(2);
+    expect(res.cards[0]).toMatchObject({ word: "软件", extra: "ruǎnjiàn", meaning: "software" });
+    expect(res.cards[1]).toMatchObject({ word: "习惯", extra: "xíguàn", meaning: "be used to" });
+  });
+
+  it("prioritizes recent young cards and leeches over mature cards", () => {
+    const cards: AnkiCardRecord[] = [
+      { word: "成熟", extra: "chéngshú", meaning: "mature", intervalDays: 120, lapses: 0, reps: 15, mod: 100 },
+      { word: "难怪", extra: "nánguài", meaning: "no wonder", intervalDays: 5, lapses: 3, reps: 6, mod: 300 },
+      { word: "干脆", extra: "gāncuì", meaning: "might as well", intervalDays: 7, lapses: 0, reps: 3, mod: 250 },
+    ];
+
+    const { target, known } = selectAnkiTargetVocab(cards, "recent-and-leeches", 2);
+    expect(target.map((c) => c.word)).toEqual(["难怪", "干脆"]);
+    expect(known.map((c) => c.word)).toEqual(["成熟"]);
+  });
+});
+
+describe("storyPrompt", () => {
+  it("builds a prompt with strict ===SECTION=== markers and parses AI responses", () => {
+    const prompt = buildStoryPrompt({
+      targetVocab: [
+        { word: "干脆", extra: "gāncuì", meaning: "might as well" },
+        { word: "难怪", extra: "nánguài", meaning: "no wonder" },
+      ],
+      genre: "Slice of Life",
+      level: "HSK 3→4",
+      lengthChars: 800,
+    });
+
+    expect(prompt).toContain("===TITLE===");
+    expect(prompt).toContain("===STORY===");
+    expect(prompt).toContain("干脆 (gāncuì)");
+
+    const aiReply = [
+      "```text",
+      "===TITLE===",
+      "雨天散步",
+      "",
+      "===SUBTITLE===",
+      "Mandarin Graded Reader · HSK 3→4",
+      "",
+      "===NAMES===",
+      "林明 | Engineer",
+      "",
+      "===VOCAB===",
+      "干脆 | gāncuì | might as well",
+      "",
+      "===STORY===",
+      "第一章：出门",
+      "",
+      "外面下雨了，林明干脆留在家里看书。",
+      "```",
+    ].join("\n");
+
+    const parsed = parseAiStoryResponse(aiReply, ["干脆", "难怪"]);
+    expect(parsed.title).toBe("雨天散步");
+    expect(parsed.names).toBe("林明 | Engineer");
+    expect(parsed.vocab).toBe("干脆 | gāncuì | might as well");
+    expect(parsed.matchedTargets).toEqual(["干脆"]);
+    expect(parsed.missingTargets).toEqual(["难怪"]);
+  });
+});
