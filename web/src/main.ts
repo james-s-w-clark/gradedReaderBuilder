@@ -7,7 +7,19 @@ import {
   type AnkiImportSummary,
   type AnkiSelectionMode,
 } from "./core/ankiImport";
-import { parseNamesText, parseVocabText, type ReaderInput, type VocabEntry } from "./core/parser";
+import {
+  parseExercisesText,
+  parseNamesText,
+  parsePatternsText,
+  parseVocabText,
+  type ReaderInput,
+  type VocabEntry,
+} from "./core/parser";
+import {
+  encodeSavePoint,
+  extractSavePointFromPdfBytes,
+  type BookSavePoint,
+} from "./core/pdfSavePoint";
 import { SAMPLES } from "./core/samples";
 import {
   buildStoryPrompt,
@@ -19,6 +31,8 @@ import {
   generateTypstDocument,
   type BodyFontMode,
   type GlossaryPosition,
+  type GlossLayout,
+  type NameStyle,
   type ReaderLayoutOptions,
   type SuperscriptMode,
 } from "./core/typstGenerator";
@@ -40,6 +54,11 @@ const el = {
   storyInput: document.getElementById("storyInput") as HTMLTextAreaElement,
   vocabInput: document.getElementById("vocabInput") as HTMLTextAreaElement,
   namesInput: document.getElementById("namesInput") as HTMLTextAreaElement,
+  patternsInput: document.getElementById("patternsInput") as HTMLTextAreaElement,
+  exercisesInput: document.getElementById("exercisesInput") as HTMLTextAreaElement,
+  glossLayoutSelect: document.getElementById("glossLayoutSelect") as HTMLSelectElement,
+  nameStyleSelect: document.getElementById("nameStyleSelect") as HTMLSelectElement,
+  includeExercisesSelect: document.getElementById("includeExercisesSelect") as HTMLSelectElement,
   superscriptModeSelect: document.getElementById("superscriptModeSelect") as HTMLSelectElement,
   bodyFontSelect: document.getElementById("bodyFontSelect") as HTMLSelectElement,
   glossaryPositionSelect: document.getElementById("glossaryPositionSelect") as HTMLSelectElement,
@@ -52,6 +71,11 @@ const el = {
   pdfFrame: document.getElementById("pdfFrame") as HTMLIFrameElement,
   typstPreview: document.getElementById("typstPreview") as HTMLPreElement,
   ankiFileInput: document.getElementById("ankiFileInput") as HTMLInputElement,
+  prevPdfInput: document.getElementById("prevPdfInput") as HTMLInputElement,
+  prevPdfActions: document.getElementById("prevPdfActions") as HTMLDivElement,
+  restorePdfBtn: document.getElementById("restorePdfBtn") as HTMLButtonElement,
+  clearPrevPdfBtn: document.getElementById("clearPrevPdfBtn") as HTMLButtonElement,
+  prevPdfStatus: document.getElementById("prevPdfStatus") as HTMLParagraphElement,
   ankiModeSelect: document.getElementById("ankiModeSelect") as HTMLSelectElement,
   ankiCountSelect: document.getElementById("ankiCountSelect") as HTMLSelectElement,
   ankiStatus: document.getElementById("ankiStatus") as HTMLParagraphElement,
@@ -71,6 +95,7 @@ let currentPdfUrl: string | null = null;
 let lastTypstSource = "";
 let lastCompiledSource = "";
 let loadedAnkiDeck: AnkiImportSummary | null = null;
+let loadedPrevBook: BookSavePoint | null = null;
 let activeTargetVocab: VocabEntry[] = [];
 let activeKnownVocab: VocabEntry[] = [];
 
@@ -91,15 +116,37 @@ function readInput(): ReaderInput {
     story: el.storyInput.value,
     vocab: parseVocabText(el.vocabInput.value),
     names: parseNamesText(el.namesInput.value),
+    patterns: parsePatternsText(el.patternsInput.value),
+    exercises: parseExercisesText(el.exercisesInput.value),
   };
 }
 
-function readLayoutOptions(): ReaderLayoutOptions {
-  return {
+function readLayoutOptions(withSavePoint = false): ReaderLayoutOptions {
+  const base: ReaderLayoutOptions = {
+    glossLayout: el.glossLayoutSelect.value as GlossLayout,
+    nameStyle: el.nameStyleSelect.value as NameStyle,
+    includeExercises: el.includeExercisesSelect.value === "true",
     superscriptMode: el.superscriptModeSelect.value as SuperscriptMode,
     bodyFont: el.bodyFontSelect.value as BodyFontMode,
     glossaryPosition: el.glossaryPositionSelect.value as GlossaryPosition,
   };
+
+  if (withSavePoint) {
+    base.savePointPayload = encodeSavePoint({
+      v: 1,
+      title: el.titleInput.value,
+      author: el.authorInput.value,
+      subtitle: el.subtitleInput.value,
+      story: el.storyInput.value,
+      vocab: el.vocabInput.value,
+      names: el.namesInput.value,
+      patterns: el.patternsInput.value,
+      exercises: el.exercisesInput.value,
+      options: base,
+    });
+  }
+
+  return base;
 }
 
 function syncStaleState(): void {
@@ -116,7 +163,7 @@ function syncStaleState(): void {
 
 function refreshSourceAndStats(): string {
   const input = readInput();
-  const { typstSource, annotated } = generateTypstDocument(input, readLayoutOptions());
+  const { typstSource, annotated } = generateTypstDocument(input, readLayoutOptions(false));
   lastTypstSource = typstSource;
   el.typstPreview.textContent = typstSource;
 
@@ -124,26 +171,35 @@ function refreshSourceAndStats(): string {
     annotated.unmatchedVocab.length > 0
       ? ` · ${annotated.unmatchedVocab.length} unused vocab`
       : "";
+  const extraParts: string[] = [];
+  if (input.patterns && input.patterns.length > 0) extraParts.push(`${input.patterns.length} patterns`);
+  if (input.exercises && input.exercises.length > 0 && el.includeExercisesSelect.value === "true") {
+    extraParts.push(`${input.exercises.length} review pages`);
+  }
+  const extraStr = extraParts.length ? ` · ${extraParts.join(" · ")}` : "";
+
   el.statsBar.textContent =
     `${annotated.totalCharCount} chars · ` +
     `${annotated.orderedVocab.length} vocab matched${unmatchedNote} · ` +
-    `${annotated.matchedNames.length} character names`;
+    `${annotated.matchedNames.length} character names${extraStr}`;
 
   syncStaleState();
   return typstSource;
 }
 
 async function compilePdf(): Promise<void> {
-  const typstSource = refreshSourceAndStats();
+  const previewSource = refreshSourceAndStats();
+  const { typstSource: compileSource } = generateTypstDocument(readInput(), readLayoutOptions(true));
   el.compileBtn.disabled = true;
+  el.statusText.classList.remove("is-stale");
   el.statusText.textContent = compilerConfigured
     ? "Compiling PDF in browser…"
-    : "Loading Typst WASM + Noto Sans SC font (first run)…";
+    : "Loading Typst WASM + CJK fonts (first run)…";
 
   const t0 = performance.now();
   try {
     ensureCompilerConfigured();
-    const pdfBytes = await $typst.pdf({ mainContent: typstSource });
+    const pdfBytes = await $typst.pdf({ mainContent: compileSource });
     if (!pdfBytes || pdfBytes.length === 0) {
       throw new Error("Typst returned an empty PDF buffer.");
     }
@@ -156,14 +212,14 @@ async function compilePdf(): Promise<void> {
     el.emptyState.hidden = true;
     el.pdfFrame.hidden = false;
     el.pdfFrame.src = currentPdfUrl;
-    lastCompiledSource = typstSource;
+    lastCompiledSource = previewSource;
     el.downloadPdfBtn.disabled = false;
     el.downloadPdfBtn.title = "";
     el.statusText.classList.remove("is-stale");
 
     const elapsed = Math.round(performance.now() - t0);
     const kb = (pdfBytes.length / 1024).toFixed(1);
-    el.statusText.textContent = `Compiled PDF (${kb} KB) in ${elapsed} ms`;
+    el.statusText.textContent = `Compiled PDF (${kb} KB) in ${elapsed} ms · Save point embedded`;
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     el.statusText.textContent = `Compile error: ${msg}`;
@@ -194,6 +250,8 @@ function loadSample(id: string): void {
   el.subtitleInput.value = sample.subtitle;
   el.vocabInput.value = sample.vocab;
   el.namesInput.value = sample.names;
+  el.patternsInput.value = sample.patterns;
+  el.exercisesInput.value = sample.exercises;
   el.storyInput.value = sample.story;
   refreshSourceAndStats();
 }
@@ -228,21 +286,22 @@ for (const input of [
   el.storyInput,
   el.vocabInput,
   el.namesInput,
+  el.patternsInput,
+  el.exercisesInput,
+  el.glossLayoutSelect,
+  el.nameStyleSelect,
+  el.includeExercisesSelect,
   el.superscriptModeSelect,
   el.bodyFontSelect,
   el.glossaryPositionSelect,
 ]) {
-  input.addEventListener("input", () => {
-    refreshSourceAndStats();
-  });
-  input.addEventListener("change", () => {
-    refreshSourceAndStats();
-  });
+  input.addEventListener("input", () => refreshSourceAndStats());
+  input.addEventListener("change", () => refreshSourceAndStats());
 }
 
 loadSample(SAMPLES[0].id);
 
-// --- Anki-to-Story Workflow ---
+// --- Anki-to-Story + Previous PDF Save-Point Workflow ---
 function refreshAnkiSelection(): void {
   if (!loadedAnkiDeck || loadedAnkiDeck.cards.length === 0) {
     activeTargetVocab = [];
@@ -251,16 +310,29 @@ function refreshAnkiSelection(): void {
     return;
   }
 
+  // Exclude words already covered in a loaded previous PDF save point
+  const prevCovered = new Set(
+    loadedPrevBook ? parseVocabText(loadedPrevBook.vocab).map((v) => v.word) : []
+  );
+  const candidateCards = prevCovered.size
+    ? loadedAnkiDeck.cards.filter((c) => !prevCovered.has(c.word))
+    : loadedAnkiDeck.cards;
+
   const mode = el.ankiModeSelect.value as AnkiSelectionMode;
   const count = Number(el.ankiCountSelect.value) || 15;
-  const { target, known } = selectAnkiTargetVocab(loadedAnkiDeck.cards, mode, count);
+  const { target, known } = selectAnkiTargetVocab(
+    candidateCards.length > 0 ? candidateCards : loadedAnkiDeck.cards,
+    mode,
+    count
+  );
   activeTargetVocab = target;
   activeKnownVocab = known;
 
   const schedNote = loadedAnkiDeck.hasScheduling
     ? ` (${known.length} mature known words)`
     : " (no scheduling info — using order/sample)";
-  el.ankiStatus.textContent = `Loaded ${loadedAnkiDeck.totalNotes} notes from .${loadedAnkiDeck.sourceType}${schedNote}. Picked ${target.length} target words:`;
+  const sequelNote = prevCovered.size ? ` · skipped ${prevCovered.size} words from previous PDF` : "";
+  el.ankiStatus.textContent = `Loaded ${loadedAnkiDeck.totalNotes} notes from .${loadedAnkiDeck.sourceType}${schedNote}${sequelNote}. Picked ${target.length} target words:`;
 
   el.ankiChipList.innerHTML = "";
   for (const item of target) {
@@ -300,6 +372,63 @@ el.ankiFileInput.addEventListener("change", async () => {
   }
 });
 
+el.prevPdfInput.addEventListener("change", async () => {
+  const file = el.prevPdfInput.files?.[0];
+  if (!file) return;
+
+  el.prevPdfStatus.textContent = `Reading save point from ${file.name}…`;
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const save = await extractSavePointFromPdfBytes(bytes);
+    if (!save) {
+      loadedPrevBook = null;
+      el.prevPdfActions.hidden = true;
+      el.prevPdfStatus.textContent = "No Graded Reader Builder save point found in that PDF.";
+      return;
+    }
+
+    loadedPrevBook = save;
+    el.prevPdfActions.hidden = false;
+    const prevVocabCount = parseVocabText(save.vocab).length;
+    el.prevPdfStatus.textContent = `Loaded save point: "${save.title}" (${prevVocabCount} vocab). Sequel prompts will continue this story & skip old words.`;
+    refreshAnkiSelection();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    el.prevPdfStatus.textContent = `PDF read error: ${msg}`;
+  }
+});
+
+el.restorePdfBtn.addEventListener("click", () => {
+  if (!loadedPrevBook) return;
+  const s = loadedPrevBook;
+  el.titleInput.value = s.title;
+  el.authorInput.value = s.author;
+  el.subtitleInput.value = s.subtitle;
+  el.storyInput.value = s.story;
+  el.vocabInput.value = s.vocab;
+  el.namesInput.value = s.names;
+  el.patternsInput.value = s.patterns;
+  el.exercisesInput.value = s.exercises;
+  if (s.options.glossLayout) el.glossLayoutSelect.value = s.options.glossLayout;
+  if (s.options.nameStyle) el.nameStyleSelect.value = s.options.nameStyle;
+  if (typeof s.options.includeExercises === "boolean") {
+    el.includeExercisesSelect.value = String(s.options.includeExercises);
+  }
+  if (s.options.superscriptMode) el.superscriptModeSelect.value = s.options.superscriptMode;
+  if (s.options.bodyFont) el.bodyFontSelect.value = s.options.bodyFont;
+  if (s.options.glossaryPosition) el.glossaryPositionSelect.value = s.options.glossaryPosition;
+  refreshSourceAndStats();
+  el.prevPdfStatus.textContent = `Restored "${s.title}" into editor!`;
+});
+
+el.clearPrevPdfBtn.addEventListener("click", () => {
+  loadedPrevBook = null;
+  el.prevPdfInput.value = "";
+  el.prevPdfActions.hidden = true;
+  el.prevPdfStatus.textContent = "";
+  refreshAnkiSelection();
+});
+
 el.ankiModeSelect.addEventListener("change", refreshAnkiSelection);
 el.ankiCountSelect.addEventListener("change", refreshAnkiSelection);
 
@@ -318,11 +447,13 @@ el.copyPromptBtn.addEventListener("click", async () => {
     genre: el.promptGenreSelect.value,
     level: el.promptLevelSelect.value,
     pacing,
+    previousBook: loadedPrevBook,
   });
 
   try {
     await navigator.clipboard.writeText(prompt);
-    el.promptCopyStatus.textContent = `Copied prompt for ${targetVocab.length} words (~${plan.lengthChars} chars, ~${plan.estimatedPages} A5 pages, ${plan.chapters} chapters)!`;
+    const sequelTag = loadedPrevBook ? ` (sequel to "${loadedPrevBook.title}")` : "";
+    el.promptCopyStatus.textContent = `Copied prompt${sequelTag} for ${targetVocab.length} words (~${plan.lengthChars} chars, ~${plan.estimatedPages} pages, ${plan.chapters} chapters)!`;
   } catch {
     el.promptCopyStatus.textContent = "Clipboard blocked by browser — check site permissions.";
   }
@@ -346,7 +477,9 @@ el.importAiBtn.addEventListener("click", () => {
   if (parsed.title) el.titleInput.value = parsed.title;
   if (parsed.subtitle) el.subtitleInput.value = parsed.subtitle;
   if (parsed.names) el.namesInput.value = parsed.names;
+  if (parsed.patterns) el.patternsInput.value = parsed.patterns;
   if (parsed.vocab) el.vocabInput.value = parsed.vocab;
+  if (parsed.exercises) el.exercisesInput.value = parsed.exercises;
   el.storyInput.value = parsed.story;
 
   refreshSourceAndStats();

@@ -24,18 +24,27 @@
 
     <details class="anki-studio" id="ankiStudio">
       <summary class="anki-studio-summary">
-        <span>✨ Build from Your Anki Deck <small>(.apkg / .txt → Copy AI Prompt → Paste Story → Print PDF · 100% local in browser)</small></span>
+        <span>✨ Build from Your Anki Deck or Previous PDF <small>(.apkg / .txt / saved .pdf → Copy AI Prompt → Paste Story → Print PDF · 100% local)</small></span>
       </summary>
       <div class="anki-steps">
         <div class="anki-step">
           <div class="step-head">
             <span class="step-num">1</span>
-            <strong>Extract Vocab from Anki</strong>
+            <strong>Extract Vocab (Anki + Optional Previous PDF)</strong>
           </div>
           <label class="file-drop">
             <input type="file" id="ankiFileInput" accept=".apkg,.txt,.tsv" />
             <span>Drop or choose Anki <code>.apkg</code> or <code>.txt</code> export</span>
           </label>
+          <label class="file-drop">
+            <input type="file" id="prevPdfInput" accept=".pdf" />
+            <span>Optional: drop a previous <code>.pdf</code> save point to continue as a sequel or restore</span>
+          </label>
+          <div class="inline-actions" id="prevPdfActions" hidden>
+            <button type="button" class="btn btn-secondary" id="restorePdfBtn">Restore PDF into Editor</button>
+            <button type="button" class="btn btn-secondary" id="clearPrevPdfBtn">Clear Sequel</button>
+          </div>
+          <p class="anki-status" id="prevPdfStatus"></p>
           <div class="inline-controls">
             <label class="field">
               <span>Selection</span>
@@ -142,6 +151,45 @@
           <label class="field">
             <span>Character Names <small>(<code>name | pinyin | role</code> — pinyin optional)</small></span>
             <textarea id="namesInput" rows="8" spellcheck="false"></textarea>
+          </label>
+        </div>
+
+        <details class="extra-inputs">
+          <summary>Key Grammar Patterns &amp; Chapter Exercises <small>(optional · auto-filled by AI prompt)</small></summary>
+          <div class="two-col extra-inputs-grid">
+            <label class="field">
+              <span>Key Patterns <small>(<code>pattern | pinyin | explanation</code>)</small></span>
+              <textarea id="patternsInput" rows="6" spellcheck="false"></textarea>
+            </label>
+            <label class="field">
+              <span>Chapter Exercises <small>(1 review page per chapter)</small></span>
+              <textarea id="exercisesInput" rows="6" spellcheck="false"></textarea>
+            </label>
+          </div>
+        </details>
+
+        <div class="inline-controls">
+          <label class="field">
+            <span>Gloss Layout</span>
+            <select id="glossLayoutSelect">
+              <option value="footer" selected>Footers (A5 compact)</option>
+              <option value="margin">Wide Margin (A4 · cover to test)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Character Names</span>
+            <select id="nameStyleSelect">
+              <option value="underline" selected>Underline</option>
+              <option value="italic">Italics</option>
+              <option value="bold">Bold</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Chapter Exercises</span>
+            <select id="includeExercisesSelect">
+              <option value="true" selected>Include (1 pg / ch.)</option>
+              <option value="false">Hide</option>
+            </select>
           </label>
         </div>
 

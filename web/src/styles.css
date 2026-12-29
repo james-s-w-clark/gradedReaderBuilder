@@ -421,3 +421,26 @@ textarea:focus-visible {
 .faq-list a:hover {
   text-decoration: underline;
 }
+
+.extra-inputs {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.82rem;
+}
+
+.extra-inputs summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.extra-inputs summary small {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.extra-inputs-grid {
+  margin-top: 0.65rem;
+}
