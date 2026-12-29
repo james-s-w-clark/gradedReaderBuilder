@@ -122,7 +122,12 @@ Chapter 1 Review
 <Paragraphs...>`;
 }
 
-const SECTION_RE = /^===\s*(TITLE|SUBTITLE|NAMES|PATTERNS|VOCAB|EXERCISES|STORY)\s*===$/gim;
+const SECTION_RE = /^===\s*(TITLE|SUBTITLE|NAMES|PATTERNS|VOCAB|EXERCISES|STORY|END)\s*===$/gim;
+const CJK_SPACE_RE = /(?<=[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af])\s+(?=[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af])/g;
+
+function normalizeForTargetCheck(text: string): string {
+  return text.replace(CJK_SPACE_RE, "").replace(/[。！？.!?]+$/g, "").trim();
+}
 
 export function parseAiStoryResponse(
   raw: string,
@@ -140,18 +145,24 @@ export function parseAiStoryResponse(
   for (let i = 0; i < matches.length; i++) {
     const m = matches[i];
     const key = m[1].toUpperCase();
+    if (key === "END") continue;
     const contentStart = (m.index ?? 0) + m[0].length;
     const contentEnd = i + 1 < matches.length ? (matches[i + 1].index ?? cleaned.length) : cleaned.length;
     sections[key] = cleaned.slice(contentStart, contentEnd).trim();
   }
 
   const story = sections.STORY ?? "";
+  const normalizedStory = story.replace(CJK_SPACE_RE, "");
   const matchedTargets: string[] = [];
   const missingTargets: string[] = [];
 
   for (const word of expectedTargetWords) {
-    if (story.includes(word)) matchedTargets.push(word);
-    else missingTargets.push(word);
+    const needle = normalizeForTargetCheck(word);
+    if (story.includes(word) || (needle && normalizedStory.includes(needle))) {
+      matchedTargets.push(word);
+    } else {
+      missingTargets.push(word);
+    }
   }
 
   return {

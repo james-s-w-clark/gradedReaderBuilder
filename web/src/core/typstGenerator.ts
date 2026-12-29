@@ -132,12 +132,13 @@ ${charnameDef}
 }
 
 #let format-gloss-item(item, page-num) = {
-  let extra-part = if item.extra != none { [ #text(style: "italic", fill: rgb("#475569"))[#item.extra]] } else { [] }
+  let extra-part = if item.extra != none { [ #text(lang: "en", style: "italic", fill: rgb("#475569"))[#item.extra]] } else { [] }
   grid(
-    columns: (1.9em, 1fr),
-    column-gutter: 3pt,
+    columns: (2.8em, 1fr),
+    column-gutter: 5pt,
+    align: (right + top, left + top),
     text(font: ui-font, weight: "semibold", fill: rgb("#2563eb"))[#page-num.#item.num],
-    [#text(font: ui-font, weight: "semibold")[#item.word]#extra-part #text(fill: rgb("#94a3b8"))[·] #text(font: ui-font, fill: rgb("#334155"))[#item.meaning]],
+    [#text(font: ui-font, weight: "semibold")[#item.word]#extra-part~#text(fill: rgb("#94a3b8"))[·] #text(font: ui-font, lang: "en", fill: rgb("#334155"))[#item.meaning]],
   )
 }
 
@@ -168,39 +169,66 @@ ${charnameDef}
   const glossaryBlocks: string[] = [];
 
   if (annotated.matchedNames.length > 0) {
+    const charRows = annotated.matchedNames
+      .map((ch) => {
+        const extraPart = ch.extra
+          ? ` #h(0.3em)#text(lang: "en", size: 8.5pt, fill: rgb("#64748b"))[${escapeTypstContent(ch.extra)}]`
+          : "";
+        const desc = ch.description
+          ? `#text(lang: "en", size: 9pt, fill: rgb("#334155"))[${escapeTypstContent(ch.description)}]`
+          : "";
+        return `  [#charname("${escapeTypstString(ch.name)}")${extraPart}], [${desc}],`;
+      })
+      .join("\n");
+
     glossaryBlocks.push(`#align(center, text(font: ui-font, size: 13.5pt, weight: "bold")[Characters])
-#v(0.45em)`);
-    for (const ch of annotated.matchedNames) {
-      const extraPart = ch.extra ? ` #text(style: "italic", fill: rgb("#475569"))[${escapeTypstContent(ch.extra)}]` : "";
-      const desc = ch.description ? ` #text(fill: rgb("#94a3b8"))[·] #text(fill: rgb("#334155"))[${escapeTypstContent(ch.description)}]` : "";
-      glossaryBlocks.push(`#charname("${escapeTypstString(ch.name)}")${extraPart}${desc} \\`);
-    }
-    glossaryBlocks.push(`#v(1em)`);
+#v(0.55em)
+#set par(leading: 0.55em, spacing: 0.4em)
+#grid(
+  columns: (auto, 1fr),
+  column-gutter: 10pt,
+  row-gutter: 6pt,
+  align: (left + top, left + top),
+${charRows}
+)
+#v(1.1em)`);
   }
 
   if (patterns.length > 0) {
+    const patternItems = patterns
+      .map((p) => {
+        const longHeader = p.extra ? p.pattern.length + p.extra.length > 38 : false;
+        const extraPart = p.extra
+          ? `${longHeader ? "\n    #v(2pt)\n    " : " #h(0.5em)"}#text(lang: "en", size: 8.5pt, fill: rgb("#64748b"))[${escapeTypstContent(p.extra)}]`
+          : "";
+        return `  block(width: 100%, breakable: false)[
+    #set par(leading: 0.55em, spacing: 0pt)
+    #text(weight: "semibold", fill: rgb("#0f172a"))[${escapeTypstContent(p.pattern)}]${extraPart}
+    #v(3.5pt)
+    #text(lang: "en", size: 8.8pt, fill: rgb("#334155"))[${escapeTypstContent(p.explanation)}]
+  ]`;
+      })
+      .join(",\n  line(length: 100%, stroke: 0.4pt + rgb(\"#e2e8f0\")),\n");
+
     glossaryBlocks.push(`#align(center, text(font: ui-font, size: 13.5pt, weight: "bold")[Key Patterns])
-#v(0.45em)
-#block(fill: rgb("#f8fafc"), stroke: 0.5pt + rgb("#e2e8f0"), radius: 4pt, inset: 8pt, width: 100%)[
-  #set par(leading: 0.52em, spacing: 0.42em)
-${patterns
-  .map((p) => {
-    const extraPart = p.extra ? ` #text(style: "italic", fill: rgb("#475569"))[${escapeTypstContent(p.extra)}]` : "";
-    return `  *${escapeTypstContent(p.pattern)}*${extraPart} #text(fill: rgb("#94a3b8"))[·] #text(fill: rgb("#334155"))[${escapeTypstContent(p.explanation)}] \\`;
-  })
-  .join("\n")}
+#v(0.55em)
+#block(fill: rgb("#f8fafc"), stroke: 0.5pt + rgb("#e2e8f0"), radius: 5pt, inset: (x: 11pt, y: 9pt), width: 100%)[
+  #stack(
+    spacing: 6.5pt,
+${patternItems}
+  )
 ]
-#v(1em)`);
+#v(1.1em)`);
   }
 
   if (annotated.orderedVocab.length > 0) {
     const vocabHeading = glossaryPosition === "front" ? "Vocabulary Preview" : "Vocabulary Index";
     glossaryBlocks.push(`#align(center, text(font: ui-font, size: 14pt, weight: "bold")[${vocabHeading}])
-#v(0.55em)
-#set par(leading: 0.52em, spacing: 0.42em)
+#v(0.65em)
+#set par(leading: 0.62em, spacing: 0.45em)
 #context {
   let all = query(<grb-vocab-first>)
-  stack(spacing: 4.5pt, ..all.map(m => format-gloss-item(m.value, counter(page).at(m.location()).first())))
+  stack(spacing: 7pt, ..all.map(m => format-gloss-item(m.value, counter(page).at(m.location()).first())))
 }`);
   }
 
@@ -254,8 +282,8 @@ ${patterns
 #counter(page).update(1)
 #set page(
   paper: "a5",
-  margin: (top: 18mm, bottom: 34mm, x: 16mm),
-  footer-descent: 6mm,
+  margin: (top: 18mm, bottom: 45mm, x: 16mm),
+  footer-descent: 4mm,
   header: context {
     if counter(page).get().first() > 1 {
       align(right, text(font: ui-font, size: 8.5pt, fill: rgb("#64748b"), book-title))
@@ -267,25 +295,43 @@ ${patterns
       .filter(m => counter(page).at(m.location()).first() == cur)
       .map(m => m.value)
 
-    if page-items.len() > 0 {
-      let split = calc.ceil(page-items.len() / 2)
-      let left-items = page-items.slice(0, split)
-      let right-items = page-items.slice(split)
+    set par(leading: 0.52em, spacing: 0pt)
+    block(width: 100%, height: 100%)[
+      #if page-items.len() > 0 {
+        let heights = page-items.map(it => measure(
+          text(font: ui-font, size: 7.8pt, block(width: 54mm, format-gloss-item(it, cur)))
+        ).height + 5pt)
+        let total-h = heights.fold(0pt, (a, b) => a + b)
+        let best-split = 1
+        let best-max = total-h
+        let left-h = 0pt
+        for i in range(1, page-items.len()) {
+          left-h += heights.at(i - 1)
+          let right-h = total-h - left-h
+          let m = calc.max(left-h, right-h)
+          if m < best-max {
+            best-max = m
+            best-split = i
+          }
+        }
+        let left-items = page-items.slice(0, best-split)
+        let right-items = page-items.slice(best-split)
 
-      line(length: 100%, stroke: 0.5pt + rgb("#cbd5e1"))
-      v(3pt)
-      set par(leading: 0.42em, spacing: 0.32em)
-      text(font: ui-font, size: 8pt)[
-        #grid(
-          columns: (1fr, 1fr),
-          column-gutter: 10pt,
-          stack(spacing: 3.5pt, ..left-items.map(it => format-gloss-item(it, cur))),
-          stack(spacing: 3.5pt, ..right-items.map(it => format-gloss-item(it, cur))),
-        )
-      ]
-      v(4pt)
-    }
-    align(center, text(font: ui-font, size: 9pt, fill: rgb("#64748b"))[#cur])
+        line(length: 100%, stroke: 0.5pt + rgb("#cbd5e1"))
+        v(5.5pt)
+        text(font: ui-font, size: 7.8pt)[
+          #grid(
+            columns: (1fr, 1fr),
+            column-gutter: 8pt,
+            stack(spacing: 5pt, ..left-items.map(it => format-gloss-item(it, cur))),
+            stack(spacing: 5pt, ..right-items.map(it => format-gloss-item(it, cur))),
+          )
+        ]
+      }
+      #v(1fr)
+      #align(center, text(font: ui-font, size: 9pt, fill: rgb("#64748b"))[#cur])
+      #v(4mm)
+    ]
   },
 )`;
 

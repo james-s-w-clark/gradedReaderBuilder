@@ -25,6 +25,18 @@ describe("ankiImport", () => {
       extra: null,
       meaning: "no wonder",
     });
+
+    expect(detectAnkiFields(["优先 项", "you1xian1 xiang4", "priority"])).toEqual({
+      word: "优先项",
+      extra: "yōuxiān xiàng",
+      meaning: "priority",
+    });
+
+    expect(detectAnkiFields(["他专心做着家庭作业。", "He was buried in his homework."])).toEqual({
+      word: "他专心做着家庭作业",
+      extra: null,
+      meaning: "He was buried in his homework.",
+    });
   });
 
   it("parses Anki Notes in Plain Text (.txt) exports and skips # headers", () => {
@@ -111,15 +123,18 @@ describe("storyPrompt", () => {
       "===STORY===",
       "第一章：出门",
       "",
-      "外面下雨了，林明干脆留在家里看书。",
+      "外面下雨了，林明干脆留在家里看书。这是优先项，他专心做着家庭作业，连头都没有抬起来。",
+      "",
+      "===END===",
       "```",
     ].join("\n");
 
-    const parsed = parseAiStoryResponse(aiReply, ["干脆", "难怪"]);
+    const parsed = parseAiStoryResponse(aiReply, ["干脆", "优先 项", "他专心做着家庭作业。", "难怪"]);
     expect(parsed.title).toBe("雨天散步");
     expect(parsed.names).toBe("林明 | Engineer");
     expect(parsed.vocab).toBe("干脆 | gāncuì | might as well");
-    expect(parsed.matchedTargets).toEqual(["干脆"]);
+    expect(parsed.story).not.toContain("===END===");
+    expect(parsed.matchedTargets).toEqual(["干脆", "优先 项", "他专心做着家庭作业。"]);
     expect(parsed.missingTargets).toEqual(["难怪"]);
   });
 });

@@ -69,7 +69,13 @@ export function detectAnkiFields(rawFields: string[]): VocabEntry | null {
   // Prefer the first short CJK field as the target word (avoid picking long example sentences)
   const cjkIdx = fields.findIndex((f) => CJK_RE.test(f) && f.length <= 24);
   const wordIdx = cjkIdx !== -1 ? cjkIdx : 0;
-  const word = fields[wordIdx];
+  const rawWord = fields[wordIdx];
+  const word = CJK_RE.test(rawWord)
+    ? rawWord
+        .replace(/(?<=[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af])\s+(?=[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af])/g, "")
+        .replace(/[。．]+$/g, "")
+        .trim()
+    : rawWord;
 
   const remaining = fields.filter((_, idx) => idx !== wordIdx);
   const pinyinIdx = remaining.findIndex((f) => looksLikePinyin(f));
