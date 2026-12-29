@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { annotateStory } from "../src/core/annotator";
-import { parseNamesText, parseVocabText } from "../src/core/parser";
+import {
+  parseExercisesText,
+  parseNamesText,
+  parsePatternsText,
+  parseVocabText,
+} from "../src/core/parser";
+import { decodeSavePoint, encodeSavePoint } from "../src/core/pdfSavePoint";
 import { numberedPinyinToToned } from "../src/core/pinyin";
 import { SAMPLES } from "../src/core/samples";
 import { generateTypstDocument } from "../src/core/typstGenerator";
@@ -46,6 +52,44 @@ describe("parseVocabText & parseNamesText", () => {
       { name: "小安", extra: null, description: "Café owner" },
       { name: "老王", extra: null, description: "" },
     ]);
+  });
+  it("parses grammar patterns and chapter-grouped exercises", () => {
+    const patterns = parsePatternsText("干脆 + V | gan1cui4 + V | might as well\n虽然……但是…… | although...");
+    expect(patterns).toEqual([
+      { pattern: "干脆 + V", extra: "gāncuì + V", explanation: "might as well" },
+      { pattern: "虽然……但是……", extra: null, explanation: "although..." },
+    ]);
+
+    const exercises = parseExercisesText(`
+      Chapter 1 Review
+      - Comprehension: 为什么下雨？
+      - Cloze: 他____走了。
+      Chapter 2 Review
+      - Speak: 你喜欢雨天吗？
+    `);
+    expect(exercises).toHaveLength(2);
+    expect(exercises[0]).toMatchObject({ chapterIndex: 1, heading: "Chapter 1 Review" });
+    expect(exercises[0].items).toHaveLength(2);
+    expect(exercises[1]).toMatchObject({ chapterIndex: 2, heading: "Chapter 2 Review" });
+  });
+
+  it("round-trips UTF-8 BookSavePoint payloads cleanly", () => {
+    const payload = encodeSavePoint({
+      v: 1,
+      title: "雨天的咖啡馆",
+      author: "Tim Budong",
+      subtitle: "HSK 3→4",
+      story: "第一章：测试",
+      vocab: "干脆|gāncuì|might as well",
+      names: "林明|Lín Míng|Engineer",
+      patterns: "干脆 + V | might as well",
+      exercises: "Chapter 1\n- Q1",
+      options: { glossLayout: "margin", nameStyle: "italic" },
+    });
+    const decoded = decodeSavePoint(payload);
+    expect(decoded?.title).toBe("雨天的咖啡馆");
+    expect(decoded?.options.glossLayout).toBe("margin");
+    expect(decoded?.options.nameStyle).toBe("italic");
   });
 });
 
@@ -106,10 +150,16 @@ describe("generateTypstDocument", () => {
         story: SAMPLES[0].story,
         vocab: parseVocabText(SAMPLES[0].vocab),
         names: parseNamesText(SAMPLES[0].names),
+        patterns: parsePatternsText(SAMPLES[0].patterns),
+        exercises: parseExercisesText(SAMPLES[0].exercises),
       },
-      { glossaryPosition: "back", superscriptMode: "first", bodyFont: "sans" }
+      { glossaryPosition: "back", superscriptMode: "first", bodyFont: "sans", glossLayout: "margin", nameStyle: "italic" }
     );
     expect(backRes.typstSource).toContain("Vocabulary Index");
+    expect(backRes.typstSource).toContain("Key Patterns");
+    expect(backRes.typstSource).toContain("Chapter 1 Review");
+    expect(backRes.typstSource).toContain('paper: "a4"');
+    expect(backRes.typstSource).toContain("skew(ax: -11deg");
     expect(backRes.typstSource).toContain("else {\n    [#word]");
   });
 });

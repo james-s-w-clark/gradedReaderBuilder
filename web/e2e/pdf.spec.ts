@@ -37,6 +37,9 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
           "ruǎnjiàn",
           "software",
           "Vocabulary Preview",
+          "Key Patterns",
+          "Chapter 1 Review",
+          "Chapter 2 Review",
           "Characters",
           "林明",
           "Lín Míng",
@@ -126,10 +129,39 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
       }
     }
 
+    // Test Tufte Wide Margin (A4) + Italic character names + PDF Save-Point round-trip!
+    await page.selectOption("#sampleSelect", "mandarin-cafe");
+    await page.selectOption("#glossLayoutSelect", "margin");
+    await page.selectOption("#nameStyleSelect", "italic");
+    await page.click("#compileBtn");
+    await expect(page.locator("#statusText")).toContainText("Save point embedded");
+
+    const marginDownloadPromise = page.waitForEvent("download");
+    await page.click("#downloadPdfBtn");
+    const marginDownload = await marginDownloadPromise;
+    const marginPdfPath = await marginDownload.path();
+    expect(marginPdfPath).toBeTruthy();
+
+    const marginBytes = new Uint8Array(readFileSync(marginPdfPath!));
+    const marginDoc = await getDocumentProxy(marginBytes);
+    const { text: marginRawPages } = await extractText(marginDoc, { mergePages: false });
+    const marginFull = marginRawPages.map((p) => p.replace(/\s+/g, " ")).join("\n");
+    expect(marginFull).toContain("PAGE NOTES");
+    expect(marginFull).toContain("Chapter 1 Review");
+
+    // Upload the just-downloaded PDF back as a Save Point and verify restore works!
+    await page.locator("#ankiStudio summary").click();
+    await page.setInputFiles("#prevPdfInput", marginPdfPath!);
+    await expect(page.locator("#prevPdfStatus")).toContainText('Loaded save point: "雨天的咖啡馆"');
+
     // Editing after compile disables Download PDF and shows stale warning until recompiled
     await page.fill("#titleInput", "Edited Title");
     await expect(page.locator("#downloadPdfBtn")).toBeDisabled();
     await expect(page.locator("#statusText")).toContainText("Changes made since last compile");
+
+    // Clicking Restore PDF restores the original saved title!
+    await page.click("#restorePdfBtn");
+    await expect(page.locator("#titleInput")).toHaveValue("雨天的咖啡馆");
 
     expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join("; ")}`).toEqual([]);
     expect(pageErrors, `Unexpected page errors: ${pageErrors.join("; ")}`).toEqual([]);

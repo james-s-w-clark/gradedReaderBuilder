@@ -10,8 +10,9 @@
 Digital readers already have pop-up dictionaries (Pleco, Yomitan, etc.), so the real magic of **Graded Reader Builder** is **screen-free, distraction-free printed reading**:
 - **Single-pass Typst-WASM PDF typesetting:** Compiles crisp A5 print-ready PDFs directly in your browser using `@myriaddreamin/typst.ts` and Noto Sans SC.
 - **Smart `page.num` vocabulary superscripts:** Every vocabulary word is ordered by first appearance in the story; later occurrences point right back to the page where the word was first introduced.
-- **Balanced 2-column per-page glossaries:** Each page footer automatically lists *only* the new vocabulary introduced on that page, split evenly across left and right columns.
-- **Underlined character names & back-of-book Vocabulary Index.**
+- **Balanced 2-column per-page glossaries *or* Tufte-style wide-margin notes (A4):** Choose compact A5 footers or an A4 right-hand side column you can cover with a bookmark to self-test.
+- **Character names, Key Patterns, and optional 1-page Chapter Exercises:** Optional Pinyin on character names (underline, italics, or bold), a Key Patterns grammar box, and end-of-chapter retrieval practice (comprehension, fill-in-the-blank, and speaking/writing prompts).
+- **The PDF is your Save Point:** Every compiled PDF embeds its book data and settings in PDF metadata—drop an old PDF + an updated Anki deck back into the browser to restore your book or generate a serialized sequel using only your newest words.
 - **Automatic numbered-to-toned Pinyin:** Write `yi1xia4` or `yīxià` and both render with clean Unicode tone marks.
 - **Anki-to-Story workflow:** Drop an Anki `.apkg` or `.txt` export in your browser, pick recent or often-forgotten words, copy a structured story prompt into your own AI (or write the story yourself), paste it back, and compile a printable PDF.
 
