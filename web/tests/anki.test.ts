@@ -80,6 +80,9 @@ describe("storyPrompt", () => {
     expect(prompt).toContain("===TITLE===");
     expect(prompt).toContain("===STORY===");
     expect(prompt).toContain("Steady pacing & distribution");
+    expect(prompt).toContain("Max 1 new target word per sentence");
+    expect(prompt).toContain("Spaced recycling (3–5× per word)");
+    expect(prompt).toContain("No surprise literary vocab");
     expect(prompt).toContain("干脆 (gāncuì)");
 
     const aiReply = [

@@ -66,10 +66,12 @@ Requirements:
 1. Naturally weave in **ALL** of these target vocabulary words from my Anki deck:
 ${targetLines}
 ${knownSample}
-2. **Steady pacing & distribution (important!):** Introduce only **~${plan.wordsPerPageLabel} new target words per ~210 characters (per page)**, spread evenly across all ${plan.chapters} chapters. Do NOT clump them all into the first paragraph. Try to naturally repeat earlier target words 2–3 times in later paragraphs so they stick.
-3. Keep ~95–98% of the rest of the story comfortably within ${opts.level} vocabulary so it reads smoothly without a dictionary.
-4. Give 2–3 memorable characters simple Chinese names.
-5. Return your response **ONLY** using the exact section markers below (no extra commentary before or after):
+2. **Steady pacing & distribution (98% comprehensible-input rule):** Introduce only **~${plan.wordsPerPageLabel} new target words per ~210 characters (per A5 page)**, spread evenly across all ${plan.chapters} chapters. Do NOT clump them all into the first paragraph.
+3. **Max 1 new target word per sentence:** Never stack two unknown words in the same sentence—keep every surrounding word comfortably within ${opts.level} so context clues carry the meaning naturally.
+4. **Spaced recycling (3–5× per word):** Reuse each target word **3 to 5 times** across later paragraphs and chapters (mixing natural dialogue and narration) so it actually sticks.
+5. **No surprise literary vocab:** Stay comfortably within ${opts.level} for the rest of the text (~98% known). Avoid unglossed idioms (成语) or rare literary words so the only new friction on the page is the target vocab.
+6. Give 2–3 memorable characters simple Chinese names.
+7. Return your response **ONLY** using the exact section markers below (no extra commentary before or after):
 
 ===TITLE===
 <Chinese title>
