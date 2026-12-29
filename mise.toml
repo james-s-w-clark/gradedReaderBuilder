@@ -21,3 +21,7 @@ run = "npm --prefix web run build"
 [tasks.check]
 description = "Full local verification gate: typecheck, unit tests, Typst PDF integration test, and production build"
 run = "npm --prefix web run typecheck && npm --prefix web test && npm --prefix web run build"
+
+[tasks.e2e]
+description = "Build production web/dist/ and run Playwright browser E2E test (Typst WASM compile, download, PDF text verification)"
+run = "npm --prefix web run build && npm --prefix web run e2e"
