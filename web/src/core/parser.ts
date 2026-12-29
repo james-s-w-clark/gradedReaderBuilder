@@ -8,6 +8,7 @@ export interface VocabEntry {
 
 export interface CharacterName {
   name: string;
+  extra: string | null; // optional pronunciation / pinyin
   description: string;
 }
 
@@ -73,10 +74,20 @@ export function parseNamesText(raw: string): CharacterName[] {
     if (!name || seen.has(name)) continue;
     seen.add(name);
 
-    result.push({
-      name,
-      description: parts.slice(1).join(" | ").trim(),
-    });
+    if (parts.length >= 3) {
+      const extraRaw = parts[1];
+      result.push({
+        name,
+        extra: extraRaw ? numberedPinyinToToned(extraRaw) : null,
+        description: parts.slice(2).join(" | ").trim(),
+      });
+    } else {
+      result.push({
+        name,
+        extra: null,
+        description: parts.slice(1).join(" | ").trim(),
+      });
+    }
   }
 
   return result;

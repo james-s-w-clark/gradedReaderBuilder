@@ -39,11 +39,12 @@ describe("parseVocabText & parseNamesText", () => {
     ]);
   });
 
-  it("parses character names with optional descriptions", () => {
-    const names = parseNamesText("林明|Software engineer\n小安");
+  it("parses character names with optional pinyin and descriptions", () => {
+    const names = parseNamesText("林明|Lin2 Ming2|Software engineer\n小安|Café owner\n老王");
     expect(names).toEqual([
-      { name: "林明", description: "Software engineer" },
-      { name: "小安", description: "" },
+      { name: "林明", extra: "Lín Míng", description: "Software engineer" },
+      { name: "小安", extra: null, description: "Café owner" },
+      { name: "老王", extra: null, description: "" },
     ]);
   });
 });

@@ -28,7 +28,10 @@ export const SAMPLES: SampleBook[] = [
       "顺便|shun4bian4|conveniently; while you're at it",
       "放松|fang4song1|to relax",
     ].join("\n"),
-    names: ["林明|A software engineer learning to slow down", "小安|Owner of the corner café"].join("\n"),
+    names: [
+      "林明|Lin2 Ming2|A software engineer learning to slow down",
+      "小安|Xiao3 An1|Owner of the corner café",
+    ].join("\n"),
     story: `第一章：突然下起雨来
 
 星期六下午，伦敦的天空突然暗了下来。林明本来打算去公园散步，可是刚走到地铁口，外面就下起了大雨。他看了看手机，决定干脆走进街角那家安静的咖啡馆。

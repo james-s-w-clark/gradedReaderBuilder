@@ -39,7 +39,9 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
           "Vocabulary Index",
           "Characters",
           "林明",
+          "Lín Míng",
           "小安",
+          "Xiǎo Ān",
         ],
       },
       {

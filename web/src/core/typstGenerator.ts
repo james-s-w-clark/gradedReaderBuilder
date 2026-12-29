@@ -51,12 +51,23 @@ export function generateTypstDocument(input: ReaderInput): TypstBuildResult {
 // Underline character names cleanly
 #let charname(word) = underline(offset: 2.5pt, stroke: 0.75pt + rgb("#0f766e"), word)
 
-// Superscripted vocab marker with single-pass page.num resolution
+// Superscripted vocab marker raised cleanly to top-right shoulder so it doesn't break reading flow
+#let vocab-tag(label-text) = {
+  h(0.06em, weak: true)
+  super(
+    typographic: false,
+    baseline: -0.46em,
+    size: 6pt,
+    text(weight: "medium", fill: rgb("#475569"), label-text),
+  )
+  h(0.1em, weak: true)
+}
+
 #let vocab(id, num, word, extra, meaning, first: false) = {
   if first {
     [#word#metadata((id: id, num: num, word: word, extra: extra, meaning: meaning)) <grb-vocab-first>#context {
       let p = counter(page).get().first()
-      super(text(size: 7.5pt, weight: "semibold", fill: rgb("#1d4ed8"))[#p.#num])
+      vocab-tag[#p.#num]
     }]
   } else {
     [#word#context {
@@ -66,14 +77,19 @@ export function generateTypstDocument(input: ReaderInput): TypstBuildResult {
       } else {
         counter(page).get().first()
       }
-      super(text(size: 7.5pt, weight: "semibold", fill: rgb("#1d4ed8"))[#p.#num])
+      vocab-tag[#p.#num]
     }]
   }
 }
 
 #let format-footer-item(item, page-num) = {
-  let extra-part = if item.extra != none { [ (#item.extra)] } else { [] }
-  [*#page-num.#item.num* #item.word#extra-part — #item.meaning]
+  let extra-part = if item.extra != none { [ #text(style: "italic", fill: rgb("#475569"))[#item.extra]] } else { [] }
+  grid(
+    columns: (1.9em, 1fr),
+    column-gutter: 3pt,
+    text(weight: "semibold", fill: rgb("#2563eb"))[#page-num.#item.num],
+    [#text(weight: "semibold")[#item.word]#extra-part #text(fill: rgb("#94a3b8"))[·] #text(fill: rgb("#334155"))[#item.meaning]],
+  )
 }
 
 // --- Title Page ---
@@ -119,13 +135,14 @@ export function generateTypstDocument(input: ReaderInput): TypstBuildResult {
       let right-items = page-items.slice(split)
 
       line(length: 100%, stroke: 0.5pt + rgb("#cbd5e1"))
-      v(2pt)
-      text(size: 8.2pt)[
+      v(3pt)
+      set par(leading: 0.42em, spacing: 0.32em)
+      text(size: 8pt)[
         #grid(
           columns: (1fr, 1fr),
-          column-gutter: 8pt,
-          stack(spacing: 2.5pt, ..left-items.map(it => format-footer-item(it, cur))),
-          stack(spacing: 2.5pt, ..right-items.map(it => format-footer-item(it, cur))),
+          column-gutter: 10pt,
+          stack(spacing: 3.5pt, ..left-items.map(it => format-footer-item(it, cur))),
+          stack(spacing: 3.5pt, ..right-items.map(it => format-footer-item(it, cur))),
         )
       ]
       v(4pt)
@@ -164,25 +181,22 @@ export function generateTypstDocument(input: ReaderInput): TypstBuildResult {
   if (annotated.orderedVocab.length > 0) {
     summaryLines.push(`#align(center, text(size: 14.5pt, weight: "bold")[Vocabulary Index])
 #v(0.6em)
+#set par(leading: 0.55em, spacing: 0.45em)
 #context {
   let all = query(<grb-vocab-first>)
-  for m in all {
-    let it = m.value
-    let p = counter(page).at(m.location()).first()
-    let extra-part = if it.extra != none { [ (#it.extra)] } else { [] }
-    [*#p.#it.num* #it.word#extra-part — #it.meaning \\ ]
-  }
+  stack(spacing: 4.5pt, ..all.map(m => format-footer-item(m.value, counter(page).at(m.location()).first())))
 }`);
   }
 
   if (annotated.matchedNames.length > 0) {
     summaryLines.push(`
-#v(1em)
+#v(1.1em)
 #align(center, text(size: 13pt, weight: "bold")[Characters])
-#v(0.4em)`);
+#v(0.45em)`);
     for (const ch of annotated.matchedNames) {
-      const desc = ch.description ? ` — ${escapeTypstContent(ch.description)}` : "";
-      summaryLines.push(`#charname("${escapeTypstString(ch.name)}")${desc} \\`);
+      const extraPart = ch.extra ? ` #text(style: "italic", fill: rgb("#475569"))[${escapeTypstContent(ch.extra)}]` : "";
+      const desc = ch.description ? ` #text(fill: rgb("#94a3b8"))[·] #text(fill: rgb("#334155"))[${escapeTypstContent(ch.description)}]` : "";
+      summaryLines.push(`#charname("${escapeTypstString(ch.name)}")${extraPart}${desc} \\`);
     }
   }
 

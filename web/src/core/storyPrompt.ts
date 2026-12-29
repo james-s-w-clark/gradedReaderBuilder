@@ -50,7 +50,7 @@ ${knownSample}
 Mandarin Graded Reader · ${opts.level}
 
 ===NAMES===
-<Character Name> | <Brief English role>
+<Character Name> | <tone-marked pinyin> | <Brief English role>
 
 ===VOCAB===
 <Word> | <tone-marked pinyin> | <concise English meaning>
