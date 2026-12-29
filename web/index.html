@@ -22,6 +22,19 @@
       </div>
     </header>
 
+    <section class="hero-paths" id="heroPaths" aria-label="Choose how to start">
+      <button type="button" class="path-card path-card-primary" id="startAnkiBtn">
+        <span class="path-eyebrow">Recommended</span>
+        <strong class="path-title">✨ Build from Anki or Previous PDF</strong>
+        <span class="path-desc">Drop an <code>.apkg</code> / <code>.txt</code> deck or saved <code>.pdf</code> → copy an AI story prompt → print.</span>
+      </button>
+      <button type="button" class="path-card" id="startExampleBtn">
+        <span class="path-eyebrow">Instant preview</span>
+        <strong class="path-title">📖 Try an Example or Write Directly</strong>
+        <span class="path-desc">Open the editor with a sample HSK 3→4 story and compile a live A5 PDF right away.</span>
+      </button>
+    </section>
+
     <details class="disclosure-panel anki-studio" id="ankiStudio">
       <summary class="disclosure-summary">
         <span class="disclosure-title">✨ Build from Your Anki Deck or Previous PDF</span>
@@ -291,30 +304,33 @@
       </details>
     </main>
 
-    <section class="panel faq-panel" aria-label="Frequently asked questions and related tools">
-      <h2>FAQ &amp; Other Language Tools</h2>
-      <div class="faq-list">
-        <details>
+    <details class="disclosure-panel faq-panel" id="faqPanel" aria-label="Frequently asked questions and related tools">
+      <summary class="disclosure-summary">
+        <span class="disclosure-title">FAQ &amp; Other Language Tools</span>
+        <small class="disclosure-meta">How it works · Anki tips · Related Mandarin tools</small>
+      </summary>
+      <div class="disclosure-body faq-list">
+        <details class="sub-disclosure">
           <summary>How does this work with nothing to install?</summary>
           <p>
             Everything runs locally inside your browser: your story and Anki deck never leave your device.
             PDF layout is powered by <a href="https://typst.app/" target="_blank" rel="noopener">Typst</a> compiled to WebAssembly (<code>@myriaddreamin/typst.ts</code>) with Noto Sans SC fonts loaded on demand—replacing the old 2019 Java + XeLaTeX desktop setup.
           </p>
         </details>
-        <details>
+        <details class="sub-disclosure">
           <summary>Why print a PDF instead of reading on a phone?</summary>
           <p>
             Digital readers already have pop-up dictionaries like Pleco, so this tool focuses on screen-free, distraction-free reading on paper.
             Every new word gets a subtle <code>page.num</code> superscript and appears in that page's 2-column footer glossary, so you can read long-form stories without reaching for your phone.
           </p>
         </details>
-        <details>
+        <details class="sub-disclosure">
           <summary>How do I use my own Anki deck?</summary>
           <p>
             Open <strong>Build from Your Anki Deck</strong> above, drop an <code>.apkg</code> or plain-text <code>.txt</code> export from Anki, pick your recent or tricky (leech) words, copy the generated prompt into ChatGPT/Claude/Gemini (or write a story yourself), and paste the response back to compile a printable PDF.
           </p>
         </details>
-        <details open>
+        <details class="sub-disclosure">
           <summary>Other language-learning experiments</summary>
           <ul class="tools-links">
             <li><a href="https://james-s-w-clark.github.io/thundercards-audio/" target="_blank" rel="noopener"><strong>ThunderCards</strong></a> — Flashcards that you hear first: eyes-free Mandarin audio recall drills controlled by Bluetooth headphone swipes.</li>
@@ -325,7 +341,7 @@
           </ul>
         </details>
       </div>
-    </section>
+    </details>
   </div>
 
   <script type="module" src="/src/main.ts"></script>

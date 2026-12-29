@@ -73,6 +73,9 @@ const el = {
   pdfFrame: document.getElementById("pdfFrame") as HTMLIFrameElement,
   typstPreview: document.getElementById("typstPreview") as HTMLPreElement,
   ankiFileInput: document.getElementById("ankiFileInput") as HTMLInputElement,
+  heroPaths: document.getElementById("heroPaths") as HTMLElement,
+  startAnkiBtn: document.getElementById("startAnkiBtn") as HTMLButtonElement,
+  startExampleBtn: document.getElementById("startExampleBtn") as HTMLButtonElement,
   ankiStudio: document.getElementById("ankiStudio") as HTMLDetailsElement,
   editorPanel: document.getElementById("editorPanel") as HTMLDetailsElement,
   previewPanel: document.getElementById("previewPanel") as HTMLDetailsElement,
@@ -295,8 +298,28 @@ for (const s of SAMPLES) {
   el.sampleSelect.appendChild(opt);
 }
 
+el.startAnkiBtn.addEventListener("click", () => {
+  el.heroPaths.hidden = true;
+  el.ankiStudio.open = true;
+  el.ankiStudio.scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+
+el.startExampleBtn.addEventListener("click", () => {
+  el.heroPaths.hidden = true;
+  el.editorPanel.open = true;
+  el.previewPanel.open = true;
+  void compilePdf();
+});
+
+for (const panel of [el.ankiStudio, el.editorPanel, el.previewPanel]) {
+  panel.addEventListener("toggle", () => {
+    if (panel.open) el.heroPaths.hidden = true;
+  });
+}
+
 el.sampleSelect.addEventListener("change", () => {
   loadSample(el.sampleSelect.value);
+  el.heroPaths.hidden = true;
   el.editorPanel.open = true;
   el.previewPanel.open = true;
 });
