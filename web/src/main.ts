@@ -10,7 +10,13 @@ import {
 import { parseNamesText, parseVocabText, type ReaderInput, type VocabEntry } from "./core/parser";
 import { SAMPLES } from "./core/samples";
 import { buildStoryPrompt, parseAiStoryResponse } from "./core/storyPrompt";
-import { generateTypstDocument } from "./core/typstGenerator";
+import {
+  generateTypstDocument,
+  type BodyFontMode,
+  type GlossaryPosition,
+  type ReaderLayoutOptions,
+  type SuperscriptMode,
+} from "./core/typstGenerator";
 
 const TYPST_COMPILER_WASM_URL =
   "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@0.7.0/pkg/typst_ts_web_compiler_bg.wasm";
@@ -18,6 +24,7 @@ const TYPST_COMPILER_WASM_URL =
 const CJK_FONT_URLS = [
   "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf",
   "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/SubsetOTF/SC/NotoSansSC-Bold.otf",
+  "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@f8d157532fbfaeda587e826d4cd5b21a49186f7c/Serif/SubsetOTF/SC/NotoSerifSC-Regular.otf",
 ];
 
 const el = {
@@ -28,6 +35,9 @@ const el = {
   storyInput: document.getElementById("storyInput") as HTMLTextAreaElement,
   vocabInput: document.getElementById("vocabInput") as HTMLTextAreaElement,
   namesInput: document.getElementById("namesInput") as HTMLTextAreaElement,
+  superscriptModeSelect: document.getElementById("superscriptModeSelect") as HTMLSelectElement,
+  bodyFontSelect: document.getElementById("bodyFontSelect") as HTMLSelectElement,
+  glossaryPositionSelect: document.getElementById("glossaryPositionSelect") as HTMLSelectElement,
   statsBar: document.getElementById("statsBar") as HTMLDivElement,
   statusText: document.getElementById("statusText") as HTMLSpanElement,
   compileBtn: document.getElementById("compileBtn") as HTMLButtonElement,
@@ -78,9 +88,17 @@ function readInput(): ReaderInput {
   };
 }
 
+function readLayoutOptions(): ReaderLayoutOptions {
+  return {
+    superscriptMode: el.superscriptModeSelect.value as SuperscriptMode,
+    bodyFont: el.bodyFontSelect.value as BodyFontMode,
+    glossaryPosition: el.glossaryPositionSelect.value as GlossaryPosition,
+  };
+}
+
 function refreshSourceAndStats(): string {
   const input = readInput();
-  const { typstSource, annotated } = generateTypstDocument(input);
+  const { typstSource, annotated } = generateTypstDocument(input, readLayoutOptions());
   lastTypstSource = typstSource;
   el.typstPreview.textContent = typstSource;
 
@@ -188,8 +206,14 @@ for (const input of [
   el.storyInput,
   el.vocabInput,
   el.namesInput,
+  el.superscriptModeSelect,
+  el.bodyFontSelect,
+  el.glossaryPositionSelect,
 ]) {
   input.addEventListener("input", () => {
+    refreshSourceAndStats();
+  });
+  input.addEventListener("change", () => {
     refreshSourceAndStats();
   });
 }

@@ -95,7 +95,21 @@ describe("generateTypstDocument", () => {
       expect(typstSource).toContain("<grb-vocab-first>");
       expect(typstSource).toContain("#vocab(");
       expect(typstSource).toContain("#charname(");
-      expect(typstSource).toContain("Vocabulary Index");
+      expect(typstSource).toContain("Vocabulary Preview");
     }
+
+    const backRes = generateTypstDocument(
+      {
+        title: SAMPLES[0].title,
+        author: SAMPLES[0].author,
+        subtitle: SAMPLES[0].subtitle,
+        story: SAMPLES[0].story,
+        vocab: parseVocabText(SAMPLES[0].vocab),
+        names: parseNamesText(SAMPLES[0].names),
+      },
+      { glossaryPosition: "back", superscriptMode: "first", bodyFont: "sans" }
+    );
+    expect(backRes.typstSource).toContain("Vocabulary Index");
+    expect(backRes.typstSource).toContain("else {\n    [#word]");
   });
 });

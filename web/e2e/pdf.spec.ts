@@ -36,7 +36,7 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
           "might as well",
           "ruǎnjiàn",
           "software",
-          "Vocabulary Index",
+          "Vocabulary Preview",
           "Characters",
           "林明",
           "Lín Míng",
@@ -61,7 +61,7 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
           "for a short while",
           "dànshì",
           "software",
-          "Vocabulary Index",
+          "Vocabulary Preview",
           "詹姆斯",
         ],
       },
@@ -101,29 +101,29 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
         expect(fullText, `Expected PDF (${tc.id}) to contain "${snippet}"`).toContain(snippet);
       }
 
-      // 1. Title page (page 0) has title + author, and no vocab index/footer noise
+      // 1. Title page (page 0) has title + author, and no glossary/footer noise
       expect(pages[0]).toContain(tc.title);
       expect(pages[0]).toContain(tc.author);
-      expect(pages[0]).not.toContain("Vocabulary Index");
+      expect(pages[0]).not.toContain("Vocabulary Preview");
 
-      // 2. Story page 1 (page 1) contains the first-appearance 1.1 superscript AND its footer gloss
+      // 2. Front Matter (page 1, default "front") has Characters + Vocabulary Preview with resolved 1.1 page ref
+      expect(pages[1]).toContain("Vocabulary Preview");
       expect(pages[1]).toContain("1.1");
       expect(pages[1]).toContain(tc.firstVocabWord);
-      expect(pages[1]).toContain(tc.firstVocabPinyin);
       expect(pages[1]).toContain(tc.firstVocabMeaning);
 
-      // 3. Per-page footer scoping: a word first introduced on Chapter 2 must NOT appear in Page 1's footer
+      // 3. Story page 1 (page 2) contains the first-appearance 1.1 superscript AND its footer gloss
+      expect(pages[2]).toContain("1.1");
+      expect(pages[2]).toContain(tc.firstVocabWord);
+      expect(pages[2]).toContain(tc.firstVocabPinyin);
+      expect(pages[2]).toContain(tc.firstVocabMeaning);
+
+      // 4. Per-page footer scoping: a word first introduced on Chapter 2 must NOT appear in Story Page 1's footer
       if (tc.laterPageOnlyGloss) {
-        expect(pages[1]).not.toContain(tc.laterPageOnlyGloss);
-        const storyPagesAfterFirst = pages.slice(2, -1).join("\n");
+        expect(pages[2]).not.toContain(tc.laterPageOnlyGloss);
+        const storyPagesAfterFirst = pages.slice(3).join("\n");
         expect(storyPagesAfterFirst).toContain(tc.laterPageOnlyGloss);
       }
-
-      // 4. Back-of-book Vocabulary Index (last page) lists vocab with page.num references
-      const lastPage = pages[pages.length - 1];
-      expect(lastPage).toContain("Vocabulary Index");
-      expect(lastPage).toContain(`1.1 ${tc.firstVocabWord}`);
-      expect(lastPage).toContain(tc.firstVocabMeaning);
     }
 
     expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join("; ")}`).toEqual([]);
