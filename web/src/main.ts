@@ -217,6 +217,7 @@ function refreshSourceAndStats(): string {
 }
 
 async function compilePdf(): Promise<void> {
+  enterWorkspace();
   el.previewPanel.open = true;
   const previewSource = refreshSourceAndStats();
   const { typstSource: compileSource } = generateTypstDocument(readInput(), readLayoutOptions(true));
@@ -298,28 +299,29 @@ for (const s of SAMPLES) {
   el.sampleSelect.appendChild(opt);
 }
 
-el.startAnkiBtn.addEventListener("click", () => {
+function enterWorkspace(): void {
   el.heroPaths.hidden = true;
+  el.ankiStudio.hidden = false;
+  el.editorPanel.hidden = false;
+  el.previewPanel.hidden = false;
+}
+
+el.startAnkiBtn.addEventListener("click", () => {
+  enterWorkspace();
   el.ankiStudio.open = true;
   el.ankiStudio.scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
 
 el.startExampleBtn.addEventListener("click", () => {
-  el.heroPaths.hidden = true;
+  enterWorkspace();
   el.editorPanel.open = true;
   el.previewPanel.open = true;
   void compilePdf();
 });
 
-for (const panel of [el.ankiStudio, el.editorPanel, el.previewPanel]) {
-  panel.addEventListener("toggle", () => {
-    if (panel.open) el.heroPaths.hidden = true;
-  });
-}
-
 el.sampleSelect.addEventListener("change", () => {
   loadSample(el.sampleSelect.value);
-  el.heroPaths.hidden = true;
+  enterWorkspace();
   el.editorPanel.open = true;
   el.previewPanel.open = true;
 });
