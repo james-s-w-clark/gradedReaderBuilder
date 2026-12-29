@@ -23,6 +23,96 @@
       </div>
     </header>
 
+    <details class="anki-studio" id="ankiStudio">
+      <summary class="anki-studio-summary">
+        <span>✨ Build from Your Anki Deck <small>(.apkg / .txt → Copy AI Prompt → Paste Story → Print PDF · 100% local in browser)</small></span>
+      </summary>
+      <div class="anki-steps">
+        <div class="anki-step">
+          <div class="step-head">
+            <span class="step-num">1</span>
+            <strong>Extract Vocab from Anki</strong>
+          </div>
+          <label class="file-drop">
+            <input type="file" id="ankiFileInput" accept=".apkg,.txt,.tsv" />
+            <span>Drop or choose Anki <code>.apkg</code> or <code>.txt</code> export</span>
+          </label>
+          <div class="inline-controls">
+            <label class="field">
+              <span>Selection</span>
+              <select id="ankiModeSelect">
+                <option value="recent-and-leeches" selected>Recent + Leeches</option>
+                <option value="leeches">Leeches (High Lapses)</option>
+                <option value="recent">Recently Reviewed</option>
+                <option value="random">Random Sample</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Target Words</span>
+              <select id="ankiCountSelect">
+                <option value="10">10 words</option>
+                <option value="15" selected>15 words</option>
+                <option value="20">20 words</option>
+                <option value="30">30 words</option>
+              </select>
+            </label>
+          </div>
+          <p class="anki-status" id="ankiStatus">No deck loaded yet — or use the current editor vocab below to build a prompt.</p>
+          <div class="chip-list" id="ankiChipList"></div>
+        </div>
+
+        <div class="anki-step">
+          <div class="step-head">
+            <span class="step-num">2</span>
+            <strong>Copy Story Prompt for Your AI</strong>
+          </div>
+          <div class="inline-controls">
+            <label class="field">
+              <span>Genre</span>
+              <select id="promptGenreSelect">
+                <option value="Warm Slice of Life">Warm Slice of Life</option>
+                <option value="Cozy Mystery">Cozy Mystery</option>
+                <option value="Light Sci-Fi">Light Sci-Fi</option>
+                <option value="Travel Diary">Travel Diary</option>
+                <option value="Everyday Comedy">Everyday Comedy</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Level</span>
+              <select id="promptLevelSelect">
+                <option value="HSK 2→3">HSK 2→3</option>
+                <option value="HSK 3→4" selected>HSK 3→4</option>
+                <option value="HSK 4→5">HSK 4→5</option>
+                <option value="HSK 5→6">HSK 5→6</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Length</span>
+              <select id="promptLengthSelect">
+                <option value="600">~600 chars</option>
+                <option value="1000" selected>~1,000 chars</option>
+                <option value="1500">~1,500 chars</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" class="btn btn-primary" id="copyPromptBtn">Copy Prompt for ChatGPT / Claude / Gemini</button>
+          <p class="anki-status" id="promptCopyStatus">Copies a structured prompt with your target words and exact section markers.</p>
+        </div>
+
+        <div class="anki-step">
+          <div class="step-head">
+            <span class="step-num">3</span>
+            <strong>Paste AI Output → Load &amp; Print</strong>
+          </div>
+          <textarea id="aiResponseInput" rows="4" spellcheck="false" placeholder="Paste the AI's ===TITLE=== ... ===STORY=== reply here"></textarea>
+          <div class="inline-actions">
+            <button type="button" class="btn btn-primary" id="importAiBtn">Import into Editor &amp; Compile PDF</button>
+          </div>
+          <p class="anki-status" id="aiImportStatus"></p>
+        </div>
+      </div>
+    </details>
+
     <main class="workspace">
       <section class="panel editor-panel" aria-label="Book inputs">
         <div class="meta-grid">

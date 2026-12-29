@@ -1,7 +1,15 @@
 import "./styles.css";
 import { $typst, loadFonts } from "@myriaddreamin/typst.ts";
-import { parseNamesText, parseVocabText, type ReaderInput } from "./core/parser";
+import {
+  parseAnkiPlainText,
+  parseApkgBytes,
+  selectAnkiTargetVocab,
+  type AnkiImportSummary,
+  type AnkiSelectionMode,
+} from "./core/ankiImport";
+import { parseNamesText, parseVocabText, type ReaderInput, type VocabEntry } from "./core/parser";
 import { SAMPLES } from "./core/samples";
+import { buildStoryPrompt, parseAiStoryResponse } from "./core/storyPrompt";
 import { generateTypstDocument } from "./core/typstGenerator";
 
 const TYPST_COMPILER_WASM_URL =
@@ -28,11 +36,27 @@ const el = {
   emptyState: document.getElementById("emptyState") as HTMLDivElement,
   pdfFrame: document.getElementById("pdfFrame") as HTMLIFrameElement,
   typstPreview: document.getElementById("typstPreview") as HTMLPreElement,
+  ankiFileInput: document.getElementById("ankiFileInput") as HTMLInputElement,
+  ankiModeSelect: document.getElementById("ankiModeSelect") as HTMLSelectElement,
+  ankiCountSelect: document.getElementById("ankiCountSelect") as HTMLSelectElement,
+  ankiStatus: document.getElementById("ankiStatus") as HTMLParagraphElement,
+  ankiChipList: document.getElementById("ankiChipList") as HTMLDivElement,
+  promptGenreSelect: document.getElementById("promptGenreSelect") as HTMLSelectElement,
+  promptLevelSelect: document.getElementById("promptLevelSelect") as HTMLSelectElement,
+  promptLengthSelect: document.getElementById("promptLengthSelect") as HTMLSelectElement,
+  copyPromptBtn: document.getElementById("copyPromptBtn") as HTMLButtonElement,
+  promptCopyStatus: document.getElementById("promptCopyStatus") as HTMLParagraphElement,
+  aiResponseInput: document.getElementById("aiResponseInput") as HTMLTextAreaElement,
+  importAiBtn: document.getElementById("importAiBtn") as HTMLButtonElement,
+  aiImportStatus: document.getElementById("aiImportStatus") as HTMLParagraphElement,
 };
 
 let compilerConfigured = false;
 let currentPdfUrl: string | null = null;
 let lastTypstSource = "";
+let loadedAnkiDeck: AnkiImportSummary | null = null;
+let activeTargetVocab: VocabEntry[] = [];
+let activeKnownVocab: VocabEntry[] = [];
 
 function ensureCompilerConfigured(): void {
   if (compilerConfigured) return;
@@ -171,3 +195,123 @@ for (const input of [
 }
 
 loadSample(SAMPLES[0].id);
+
+// --- Anki-to-Story Workflow ---
+function refreshAnkiSelection(): void {
+  if (!loadedAnkiDeck || loadedAnkiDeck.cards.length === 0) {
+    activeTargetVocab = [];
+    activeKnownVocab = [];
+    el.ankiChipList.innerHTML = "";
+    return;
+  }
+
+  const mode = el.ankiModeSelect.value as AnkiSelectionMode;
+  const count = Number(el.ankiCountSelect.value) || 15;
+  const { target, known } = selectAnkiTargetVocab(loadedAnkiDeck.cards, mode, count);
+  activeTargetVocab = target;
+  activeKnownVocab = known;
+
+  const schedNote = loadedAnkiDeck.hasScheduling
+    ? ` (${known.length} mature known words)`
+    : " (no scheduling info — using order/sample)";
+  el.ankiStatus.textContent = `Loaded ${loadedAnkiDeck.totalNotes} notes from .${loadedAnkiDeck.sourceType}${schedNote}. Picked ${target.length} target words:`;
+
+  el.ankiChipList.innerHTML = "";
+  for (const item of target) {
+    const span = document.createElement("span");
+    span.className = "chip";
+    span.textContent = item.extra ? `${item.word} (${item.extra})` : item.word;
+    span.title = item.meaning;
+    el.ankiChipList.appendChild(span);
+  }
+}
+
+el.ankiFileInput.addEventListener("change", async () => {
+  const file = el.ankiFileInput.files?.[0];
+  if (!file) return;
+
+  el.ankiStatus.textContent = `Reading ${file.name} locally in browser…`;
+  try {
+    if (file.name.toLowerCase().endsWith(".apkg")) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      loadedAnkiDeck = await parseApkgBytes(bytes);
+    } else {
+      const text = await file.text();
+      loadedAnkiDeck = parseAnkiPlainText(text);
+    }
+
+    if (loadedAnkiDeck.cards.length === 0) {
+      el.ankiStatus.textContent = "No vocabulary entries detected in that file. Check that notes have at least 2 fields.";
+      el.ankiChipList.innerHTML = "";
+      return;
+    }
+
+    refreshAnkiSelection();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    el.ankiStatus.textContent = `Import error: ${msg}`;
+    console.error("Anki import failed:", err);
+  }
+});
+
+el.ankiModeSelect.addEventListener("change", refreshAnkiSelection);
+el.ankiCountSelect.addEventListener("change", refreshAnkiSelection);
+
+el.copyPromptBtn.addEventListener("click", async () => {
+  const targetVocab = activeTargetVocab.length > 0 ? activeTargetVocab : parseVocabText(el.vocabInput.value);
+  if (targetVocab.length === 0) {
+    el.promptCopyStatus.textContent = "Load an Anki deck (Step 1) or add words in the Vocabulary box first.";
+    return;
+  }
+
+  const prompt = buildStoryPrompt({
+    targetVocab,
+    knownVocab: activeKnownVocab,
+    genre: el.promptGenreSelect.value,
+    level: el.promptLevelSelect.value,
+    lengthChars: Number(el.promptLengthSelect.value) || 1000,
+  });
+
+  try {
+    await navigator.clipboard.writeText(prompt);
+    el.promptCopyStatus.textContent = `Copied prompt with ${targetVocab.length} target words! Paste into ChatGPT, Claude, or Gemini.`;
+  } catch {
+    el.promptCopyStatus.textContent = "Clipboard blocked by browser — check site permissions.";
+  }
+});
+
+el.importAiBtn.addEventListener("click", () => {
+  const raw = el.aiResponseInput.value.trim();
+  if (!raw) {
+    el.aiImportStatus.textContent = "Paste the AI response (with ===TITLE=== ... ===STORY===) first.";
+    return;
+  }
+
+  const expectedWords = activeTargetVocab.map((v) => v.word);
+  const parsed = parseAiStoryResponse(raw, expectedWords);
+
+  if (!parsed.story) {
+    el.aiImportStatus.textContent = "Could not find a ===STORY=== section. Make sure you pasted the full AI response.";
+    return;
+  }
+
+  if (parsed.title) el.titleInput.value = parsed.title;
+  if (parsed.subtitle) el.subtitleInput.value = parsed.subtitle;
+  if (parsed.names) el.namesInput.value = parsed.names;
+  if (parsed.vocab) el.vocabInput.value = parsed.vocab;
+  el.storyInput.value = parsed.story;
+
+  refreshSourceAndStats();
+
+  if (expectedWords.length > 0) {
+    const missingNote =
+      parsed.missingTargets.length > 0
+        ? ` (missed: ${parsed.missingTargets.slice(0, 5).join(", ")}${parsed.missingTargets.length > 5 ? "…" : ""})`
+        : " — 100% coverage!";
+    el.aiImportStatus.textContent = `Imported! ${parsed.matchedTargets.length}/${expectedWords.length} Anki words woven into story${missingNote}`;
+  } else {
+    el.aiImportStatus.textContent = "Imported into editor and compiling PDF…";
+  }
+
+  void compilePdf();
+});
