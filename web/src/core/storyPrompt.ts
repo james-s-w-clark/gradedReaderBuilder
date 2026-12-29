@@ -2,6 +2,7 @@ import type { VocabEntry } from "./parser";
 import type { BookSavePoint } from "./pdfSavePoint";
 
 export type VocabPacing = "relaxed" | "steady" | "dense";
+export type DefinitionLanguage = "l1" | "l2-l1" | "l2";
 
 export interface StoryPlan {
   lengthChars: number;
@@ -29,6 +30,7 @@ export interface StoryPromptOptions {
   genre: string;
   level: string;
   pacing?: VocabPacing;
+  definitionLanguage?: DefinitionLanguage;
   lengthChars?: number;
   /** Optional previous PDF save-point to continue as a serialized sequel! */
   previousBook?: BookSavePoint | null;
@@ -66,6 +68,14 @@ export function buildStoryPrompt(opts: StoryPromptOptions): string {
     ? `\n**Serialized Sequel Mode (Narrow Reading):** Continue the story from my previous graded reader!\n- Previous Title: ${opts.previousBook.title}\n- Returning Characters:\n${opts.previousBook.names || "(keep same characters)"}\n- Ending excerpt from previous episode:\n${opts.previousBook.story.slice(-450).trim()}\n(Keep the same characters and world, recycle a few old words naturally without re-glossing them, and focus the new glossed vocabulary on the target list below.)\n`
     : "";
 
+  const defLang: DefinitionLanguage = opts.definitionLanguage ?? "l1";
+  const vocabFormatHint =
+    defLang === "l2"
+      ? `<Word> | <tone-marked pinyin> | <very simple HSK 1–2 Chinese explanation — never use harder words than the target word>`
+      : defLang === "l2-l1"
+        ? `<Word> | <tone-marked pinyin> | <very simple HSK 1–2 Chinese explanation> (<concise English backup>)`
+        : `<Word> | <tone-marked pinyin> | <concise English meaning>`;
+
   return `Write an engaging, natural Mandarin Chinese graded-reader short story (~${lengthChars} Chinese characters, ${plan.chapters} short chapters, roughly ${plan.estimatedPages} pages) at **${opts.level}** level.
 
 Genre / vibe: **${opts.genre}**
@@ -94,7 +104,7 @@ Mandarin Graded Reader · ${opts.level}
 <Grammar pattern / collocation> | <tone-marked pinyin> | <Concise English explanation>
 
 ===VOCAB===
-<Word> | <tone-marked pinyin> | <concise English meaning>
+${vocabFormatHint}
 
 ===EXERCISES===
 Chapter 1 Review

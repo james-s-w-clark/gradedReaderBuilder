@@ -102,6 +102,14 @@
                 <option value="dense">Dense (~4–5 new/page)</option>
               </select>
             </label>
+            <label class="field">
+              <span>Vocab Definitions</span>
+              <select id="promptGlossLangSelect">
+                <option value="l1" selected>English (HSK 1–4)</option>
+                <option value="l2-l1">Simple Chinese + English (Bridge)</option>
+                <option value="l2">Simple Chinese only (HSK 5+)</option>
+              </select>
+            </label>
           </div>
           <button type="button" class="btn btn-primary" id="copyPromptBtn">Copy Prompt for ChatGPT / Claude / Gemini</button>
           <p class="anki-status" id="promptCopyStatus">Copies a structured prompt with your target words and exact section markers.</p>
@@ -170,10 +178,10 @@
 
         <div class="inline-controls">
           <label class="field">
-            <span>Gloss Layout</span>
+            <span>Vocab Notes Layout</span>
             <select id="glossLayoutSelect">
-              <option value="footer" selected>Footers (A5 compact)</option>
-              <option value="margin">Wide Margin (A4 · cover to test)</option>
+              <option value="footer" selected>Page Footers (A5 compact)</option>
+              <option value="margin">Side Margin (A4 · cover to test)</option>
             </select>
           </label>
           <label class="field">

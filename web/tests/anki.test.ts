@@ -85,6 +85,15 @@ describe("storyPrompt", () => {
     expect(prompt).toContain("No surprise literary vocab");
     expect(prompt).toContain("干脆 (gāncuì)");
 
+    const bridgePrompt = buildStoryPrompt({
+      targetVocab: [{ word: "干脆", extra: "gāncuì", meaning: "might as well" }],
+      genre: "Slice of Life",
+      level: "HSK 4→5",
+      definitionLanguage: "l2-l1",
+    });
+    expect(bridgePrompt).toContain("very simple HSK 1–2 Chinese explanation");
+    expect(bridgePrompt).toContain("concise English backup");
+
     const aiReply = [
       "```text",
       "===TITLE===",

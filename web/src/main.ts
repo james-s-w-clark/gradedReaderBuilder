@@ -25,6 +25,7 @@ import {
   buildStoryPrompt,
   computeStoryPlan,
   parseAiStoryResponse,
+  type DefinitionLanguage,
   type VocabPacing,
 } from "./core/storyPrompt";
 import {
@@ -83,6 +84,7 @@ const el = {
   promptGenreSelect: document.getElementById("promptGenreSelect") as HTMLSelectElement,
   promptLevelSelect: document.getElementById("promptLevelSelect") as HTMLSelectElement,
   promptPacingSelect: document.getElementById("promptPacingSelect") as HTMLSelectElement,
+  promptGlossLangSelect: document.getElementById("promptGlossLangSelect") as HTMLSelectElement,
   copyPromptBtn: document.getElementById("copyPromptBtn") as HTMLButtonElement,
   promptCopyStatus: document.getElementById("promptCopyStatus") as HTMLParagraphElement,
   aiResponseInput: document.getElementById("aiResponseInput") as HTMLTextAreaElement,
@@ -447,6 +449,7 @@ el.copyPromptBtn.addEventListener("click", async () => {
     genre: el.promptGenreSelect.value,
     level: el.promptLevelSelect.value,
     pacing,
+    definitionLanguage: el.promptGlossLangSelect.value as DefinitionLanguage,
     previousBook: loadedPrevBook,
   });
 
