@@ -4,3 +4,9 @@ build/
 
 # Any XeLaTeX/PDFLatex logs
 texput.log
+
+# Modern web/ WASM builder
+.DS_Store
+.wrangler/
+web/node_modules/
+web/dist/
