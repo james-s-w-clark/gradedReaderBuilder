@@ -9,7 +9,12 @@ import {
 } from "./core/ankiImport";
 import { parseNamesText, parseVocabText, type ReaderInput, type VocabEntry } from "./core/parser";
 import { SAMPLES } from "./core/samples";
-import { buildStoryPrompt, parseAiStoryResponse } from "./core/storyPrompt";
+import {
+  buildStoryPrompt,
+  computeStoryPlan,
+  parseAiStoryResponse,
+  type VocabPacing,
+} from "./core/storyPrompt";
 import {
   generateTypstDocument,
   type BodyFontMode,
@@ -53,7 +58,7 @@ const el = {
   ankiChipList: document.getElementById("ankiChipList") as HTMLDivElement,
   promptGenreSelect: document.getElementById("promptGenreSelect") as HTMLSelectElement,
   promptLevelSelect: document.getElementById("promptLevelSelect") as HTMLSelectElement,
-  promptLengthSelect: document.getElementById("promptLengthSelect") as HTMLSelectElement,
+  promptPacingSelect: document.getElementById("promptPacingSelect") as HTMLSelectElement,
   copyPromptBtn: document.getElementById("copyPromptBtn") as HTMLButtonElement,
   promptCopyStatus: document.getElementById("promptCopyStatus") as HTMLParagraphElement,
   aiResponseInput: document.getElementById("aiResponseInput") as HTMLTextAreaElement,
@@ -305,17 +310,19 @@ el.copyPromptBtn.addEventListener("click", async () => {
     return;
   }
 
+  const pacing = el.promptPacingSelect.value as VocabPacing;
+  const plan = computeStoryPlan(targetVocab.length, pacing);
   const prompt = buildStoryPrompt({
     targetVocab,
     knownVocab: activeKnownVocab,
     genre: el.promptGenreSelect.value,
     level: el.promptLevelSelect.value,
-    lengthChars: Number(el.promptLengthSelect.value) || 1000,
+    pacing,
   });
 
   try {
     await navigator.clipboard.writeText(prompt);
-    el.promptCopyStatus.textContent = `Copied prompt with ${targetVocab.length} target words! Paste into ChatGPT, Claude, or Gemini.`;
+    el.promptCopyStatus.textContent = `Copied prompt for ${targetVocab.length} words (~${plan.lengthChars} chars, ~${plan.estimatedPages} A5 pages, ${plan.chapters} chapters)!`;
   } catch {
     el.promptCopyStatus.textContent = "Clipboard blocked by browser — check site permissions.";
   }

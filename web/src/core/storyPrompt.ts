@@ -1,11 +1,35 @@
 import type { VocabEntry } from "./parser";
 
+export type VocabPacing = "relaxed" | "steady" | "dense";
+
+export interface StoryPlan {
+  lengthChars: number;
+  estimatedPages: number;
+  chapters: number;
+  wordsPerPageLabel: string;
+}
+
+export function computeStoryPlan(targetWordCount: number, pacing: VocabPacing = "steady"): StoryPlan {
+  const count = Math.max(4, targetWordCount);
+  // ~200-220 Chinese characters comfortably fit on one A5 graded-reader page (12pt + footer)
+  const charsPerWord = pacing === "relaxed" ? 100 : pacing === "dense" ? 55 : 75;
+  const rawChars = count * charsPerWord;
+  const lengthChars = Math.max(450, Math.round(rawChars / 100) * 100);
+  const estimatedPages = Math.max(2, Math.round(lengthChars / 210));
+  const chapters = Math.max(2, Math.min(6, Math.round(estimatedPages / 2)));
+  const wordsPerPageLabel =
+    pacing === "relaxed" ? "1–2" : pacing === "dense" ? "4–5" : "2–3";
+
+  return { lengthChars, estimatedPages, chapters, wordsPerPageLabel };
+}
+
 export interface StoryPromptOptions {
   targetVocab: VocabEntry[];
   knownVocab?: VocabEntry[];
   genre: string;
   level: string;
-  lengthChars: number;
+  pacing?: VocabPacing;
+  lengthChars?: number;
 }
 
 export interface ParsedAiStory {
@@ -19,6 +43,9 @@ export interface ParsedAiStory {
 }
 
 export function buildStoryPrompt(opts: StoryPromptOptions): string {
+  const plan = computeStoryPlan(opts.targetVocab.length, opts.pacing ?? "steady");
+  const lengthChars = opts.lengthChars ?? plan.lengthChars;
+
   const targetLines = opts.targetVocab
     .map((v) => (v.extra ? `- ${v.word} (${v.extra}) — ${v.meaning}` : `- ${v.word} — ${v.meaning}`))
     .join("\n");
@@ -31,17 +58,18 @@ export function buildStoryPrompt(opts: StoryPromptOptions): string {
           .join("、")}\n`
       : "";
 
-  return `Write an engaging, natural Mandarin Chinese graded-reader short story (~${opts.lengthChars} Chinese characters, 2–3 short chapters) at **${opts.level}** level.
+  return `Write an engaging, natural Mandarin Chinese graded-reader short story (~${lengthChars} Chinese characters, ${plan.chapters} short chapters, roughly ${plan.estimatedPages} A5 pages) at **${opts.level}** level.
 
 Genre / vibe: **${opts.genre}**
 
 Requirements:
-1. Naturally weave in **ALL** of these target vocabulary words from my Anki deck (try to repeat key words 2–3 times across the story so they stick):
+1. Naturally weave in **ALL** of these target vocabulary words from my Anki deck:
 ${targetLines}
 ${knownSample}
-2. Keep ~95–98% of the rest of the story comfortably within ${opts.level} vocabulary so it reads smoothly without a dictionary.
-3. Give 2–3 memorable characters simple Chinese names.
-4. Return your response **ONLY** using the exact section markers below (no extra commentary before or after):
+2. **Steady pacing & distribution (important!):** Introduce only **~${plan.wordsPerPageLabel} new target words per ~210 characters (per page)**, spread evenly across all ${plan.chapters} chapters. Do NOT clump them all into the first paragraph. Try to naturally repeat earlier target words 2–3 times in later paragraphs so they stick.
+3. Keep ~95–98% of the rest of the story comfortably within ${opts.level} vocabulary so it reads smoothly without a dictionary.
+4. Give 2–3 memorable characters simple Chinese names.
+5. Return your response **ONLY** using the exact section markers below (no extra commentary before or after):
 
 ===TITLE===
 <Chinese title>

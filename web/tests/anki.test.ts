@@ -6,7 +6,7 @@ import {
   selectAnkiTargetVocab,
   type AnkiCardRecord,
 } from "../src/core/ankiImport";
-import { buildStoryPrompt, parseAiStoryResponse } from "../src/core/storyPrompt";
+import { buildStoryPrompt, computeStoryPlan, parseAiStoryResponse } from "../src/core/storyPrompt";
 
 describe("ankiImport", () => {
   it("strips HTML tags, entities, and [sound:...] markers cleanly", () => {
@@ -58,6 +58,14 @@ describe("ankiImport", () => {
 });
 
 describe("storyPrompt", () => {
+  it("auto-scales story length and chapters from target word count and pacing", () => {
+    const steady15 = computeStoryPlan(15, "steady");
+    const steady30 = computeStoryPlan(30, "steady");
+    expect(steady30.lengthChars).toBeGreaterThan(steady15.lengthChars);
+    expect(steady30.estimatedPages).toBeGreaterThan(steady15.estimatedPages);
+    expect(steady15.wordsPerPageLabel).toBe("2–3");
+  });
+
   it("builds a prompt with strict ===SECTION=== markers and parses AI responses", () => {
     const prompt = buildStoryPrompt({
       targetVocab: [
@@ -66,11 +74,12 @@ describe("storyPrompt", () => {
       ],
       genre: "Slice of Life",
       level: "HSK 3→4",
-      lengthChars: 800,
+      pacing: "steady",
     });
 
     expect(prompt).toContain("===TITLE===");
     expect(prompt).toContain("===STORY===");
+    expect(prompt).toContain("Steady pacing & distribution");
     expect(prompt).toContain("干脆 (gāncuì)");
 
     const aiReply = [
