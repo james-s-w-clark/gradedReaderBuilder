@@ -73,22 +73,89 @@ body {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(340px, 1fr) minmax(360px, 1.05fr);
+  grid-template-columns: 1fr;
   gap: 1rem;
   align-items: start;
 }
 
-@media (max-width: 960px) {
-  .workspace {
-    grid-template-columns: 1fr;
+@media (min-width: 961px) {
+  .workspace:has(#editorPanel[open]):has(#previewPanel[open]) {
+    grid-template-columns: minmax(340px, 1fr) minmax(360px, 1.05fr);
   }
 }
 
-.panel {
+.panel,
+.disclosure-panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 1rem;
+  padding: 0.9rem 1rem;
+}
+
+.panel {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.disclosure-summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.94rem;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  user-select: none;
+}
+
+.disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure-summary::before {
+  content: "";
+  width: 0.46rem;
+  height: 0.46rem;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(-45deg);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+  flex-shrink: 0;
+  margin-right: 0.15rem;
+}
+
+.disclosure-panel[open] > .disclosure-summary::before {
+  transform: rotate(45deg);
+  border-color: var(--accent);
+}
+
+.disclosure-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.disclosure-title {
+  color: var(--text);
+}
+
+.disclosure-meta {
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+.disclosure-meta.is-stale {
+  color: light-dark(#b45309, #fbbf24);
+  font-weight: 500;
+}
+
+.disclosure-body {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
   display: grid;
   gap: 0.85rem;
 }
@@ -316,33 +383,7 @@ textarea:focus-visible {
 }
 
 /* --- Anki-to-Story Studio --- */
-.anki-studio {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 0.85rem 1rem;
-}
-
-.anki-studio-summary {
-  cursor: pointer;
-  font-weight: 650;
-  font-size: 0.92rem;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.anki-studio-summary small {
-  font-weight: 400;
-  color: var(--text-muted);
-  margin-left: 0.35rem;
-}
-
 .anki-steps {
-  margin-top: 0.9rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--border);
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 1rem;

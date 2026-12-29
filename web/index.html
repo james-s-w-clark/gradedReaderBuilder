@@ -22,11 +22,12 @@
       </div>
     </header>
 
-    <details class="anki-studio" id="ankiStudio">
-      <summary class="anki-studio-summary">
-        <span>✨ Build from Your Anki Deck or Previous PDF <small>(.apkg / .txt / saved .pdf → Copy AI Prompt → Paste Story → Print PDF · 100% local)</small></span>
+    <details class="disclosure-panel anki-studio" id="ankiStudio">
+      <summary class="disclosure-summary">
+        <span class="disclosure-title">✨ Build from Your Anki Deck or Previous PDF</span>
+        <small class="disclosure-meta">.apkg / .txt / saved .pdf → AI Prompt → Print PDF · 100% local</small>
       </summary>
-      <div class="anki-steps">
+      <div class="disclosure-body anki-steps">
         <div class="anki-step">
           <div class="step-head">
             <span class="step-num">1</span>
@@ -151,7 +152,12 @@
     </details>
 
     <main class="workspace">
-      <section class="panel editor-panel" aria-label="Book inputs">
+      <details class="disclosure-panel editor-panel" id="editorPanel" aria-label="Book inputs">
+        <summary class="disclosure-summary">
+          <span class="disclosure-title">Book Editor</span>
+          <small class="disclosure-meta" id="editorSummaryMeta"></small>
+        </summary>
+        <div class="disclosure-body">
         <div class="meta-grid">
           <label class="field">
             <span>Title</span>
@@ -247,9 +253,15 @@
         </div>
 
         <div class="stats-bar" id="statsBar" aria-live="polite"></div>
-      </section>
+        </div>
+      </details>
 
-      <section class="panel preview-panel" aria-label="PDF preview">
+      <details class="disclosure-panel preview-panel" id="previewPanel" aria-label="PDF preview">
+        <summary class="disclosure-summary">
+          <span class="disclosure-title">PDF Preview &amp; Print</span>
+          <small class="disclosure-meta" id="previewSummaryMeta">Click to compile &amp; preview</small>
+        </summary>
+        <div class="disclosure-body">
         <div class="preview-toolbar">
           <div class="preview-buttons">
             <button type="button" class="btn btn-primary" id="compileBtn">Compile PDF</button>
@@ -275,7 +287,8 @@
           <summary>Inspect generated Typst source (<code>.typ</code>)</summary>
           <pre id="typstPreview"></pre>
         </details>
-      </section>
+        </div>
+      </details>
     </main>
 
     <section class="panel faq-panel" aria-label="Frequently asked questions and related tools">

@@ -74,6 +74,10 @@ const el = {
   typstPreview: document.getElementById("typstPreview") as HTMLPreElement,
   ankiFileInput: document.getElementById("ankiFileInput") as HTMLInputElement,
   ankiStudio: document.getElementById("ankiStudio") as HTMLDetailsElement,
+  editorPanel: document.getElementById("editorPanel") as HTMLDetailsElement,
+  previewPanel: document.getElementById("previewPanel") as HTMLDetailsElement,
+  editorSummaryMeta: document.getElementById("editorSummaryMeta") as HTMLElement,
+  previewSummaryMeta: document.getElementById("previewSummaryMeta") as HTMLElement,
   prevPdfInput: document.getElementById("prevPdfInput") as HTMLInputElement,
   prevPdfActions: document.getElementById("prevPdfActions") as HTMLDivElement,
   restorePdfBtn: document.getElementById("restorePdfBtn") as HTMLButtonElement,
@@ -173,9 +177,11 @@ function syncStaleState(): void {
   el.downloadPdfBtn.disabled = isStale;
   el.downloadPdfBtn.title = isStale ? "Recompile PDF to include your latest changes" : "";
   el.statusText.classList.toggle("is-stale", isStale);
+  el.previewSummaryMeta.classList.toggle("is-stale", isStale);
   if (isStale) {
     el.statusText.innerHTML =
       "Changes made since last compile — click <strong>Compile PDF</strong> to update preview &amp; download.";
+    el.previewSummaryMeta.textContent = "Unsaved edits · recompile needed";
   }
 }
 
@@ -200,19 +206,25 @@ function refreshSourceAndStats(): string {
     `${annotated.totalCharCount} chars · ` +
     `${annotated.orderedVocab.length} vocab matched${unmatchedNote} · ` +
     `${annotated.matchedNames.length} character names${extraStr}`;
+  const titleLabel = input.title.trim() || "Untitled";
+  el.editorSummaryMeta.textContent = `${titleLabel} · ${annotated.orderedVocab.length} vocab · ${annotated.totalCharCount} chars`;
 
   syncStaleState();
   return typstSource;
 }
 
 async function compilePdf(): Promise<void> {
+  el.previewPanel.open = true;
   const previewSource = refreshSourceAndStats();
   const { typstSource: compileSource } = generateTypstDocument(readInput(), readLayoutOptions(true));
   el.compileBtn.disabled = true;
   el.statusText.classList.remove("is-stale");
-  el.statusText.textContent = compilerConfigured
+  el.previewSummaryMeta.classList.remove("is-stale");
+  const loadingMsg = compilerConfigured
     ? "Compiling PDF in browser…"
     : "Loading Typst WASM + CJK fonts (first run)…";
+  el.statusText.textContent = loadingMsg;
+  el.previewSummaryMeta.textContent = "Compiling…";
 
   const t0 = performance.now();
   try {
@@ -238,9 +250,11 @@ async function compilePdf(): Promise<void> {
     const elapsed = Math.round(performance.now() - t0);
     const kb = (pdfBytes.length / 1024).toFixed(1);
     el.statusText.textContent = `Compiled PDF (${kb} KB) in ${elapsed} ms · Save point embedded`;
+    el.previewSummaryMeta.textContent = `Ready · ${kb} KB PDF`;
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     el.statusText.textContent = `Compile error: ${msg}`;
+    el.previewSummaryMeta.textContent = "Compile error";
     console.error("Typst compile failed:", err);
   } finally {
     el.compileBtn.disabled = false;
@@ -281,7 +295,11 @@ for (const s of SAMPLES) {
   el.sampleSelect.appendChild(opt);
 }
 
-el.sampleSelect.addEventListener("change", () => loadSample(el.sampleSelect.value));
+el.sampleSelect.addEventListener("change", () => {
+  loadSample(el.sampleSelect.value);
+  el.editorPanel.open = true;
+  el.previewPanel.open = true;
+});
 el.compileBtn.addEventListener("click", () => void compilePdf());
 
 el.downloadTypBtn.addEventListener("click", () => {
@@ -520,5 +538,6 @@ el.importAiBtn.addEventListener("click", () => {
     el.aiImportStatus.textContent = "Imported into editor and compiling PDF…";
   }
 
+  el.ankiStudio.open = false;
   void compilePdf();
 });
