@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@myriaddreamin/typst-ts-web-compiler": "^0.7.0",
     "@myriaddreamin/typst.ts": "0.7.0",
     "fflate": "^0.8.4",
     "fzstd": "^0.1.1",
