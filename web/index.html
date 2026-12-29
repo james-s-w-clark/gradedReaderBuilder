@@ -19,7 +19,6 @@
           <span>Example</span>
           <select id="sampleSelect"></select>
         </label>
-        <button type="button" class="btn btn-primary" id="compileBtn">Compile PDF</button>
       </div>
     </header>
 
@@ -151,11 +150,12 @@
 
       <section class="panel preview-panel" aria-label="PDF preview">
         <div class="preview-toolbar">
-          <span class="status-text" id="statusText">Click <strong>Compile PDF</strong> to render in-browser with Typst WASM.</span>
           <div class="preview-buttons">
-            <button type="button" class="btn btn-secondary" id="downloadTypBtn">Download .typ</button>
+            <button type="button" class="btn btn-primary" id="compileBtn">Compile PDF</button>
             <button type="button" class="btn btn-secondary" id="downloadPdfBtn" disabled>Download PDF</button>
+            <button type="button" class="btn btn-secondary" id="downloadTypBtn">Download .typ</button>
           </div>
+          <span class="status-text" id="statusText">Click <strong>Compile PDF</strong> to render in-browser with Typst WASM.</span>
         </div>
 
         <div class="pdf-stage" id="pdfStage">
