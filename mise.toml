@@ -22,3 +22,7 @@ run = "npm --prefix web run build"
 [tasks.check]
 description = "Full local verification gate: typecheck, unit tests, Typst PDF integration test, and production build"
 run = "npm --prefix web run typecheck && npm --prefix web test && npm --prefix web run build"
+
+[tasks.deploy]
+description = "Build web/dist/ and deploy static site to Cloudflare Workers Static Assets"
+run = "mise run build && mise exec -- wrangler deploy"
