@@ -193,6 +193,11 @@ textarea:focus-visible {
   color: var(--text-muted);
 }
 
+.status-text.is-stale {
+  color: light-dark(#b45309, #fbbf24);
+  font-weight: 500;
+}
+
 .preview-buttons {
   display: flex;
   gap: 0.5rem;

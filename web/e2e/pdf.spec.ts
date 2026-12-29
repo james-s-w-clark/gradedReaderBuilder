@@ -126,6 +126,11 @@ test.describe("Browser Typst-WASM PDF E2E", () => {
       }
     }
 
+    // Editing after compile disables Download PDF and shows stale warning until recompiled
+    await page.fill("#titleInput", "Edited Title");
+    await expect(page.locator("#downloadPdfBtn")).toBeDisabled();
+    await expect(page.locator("#statusText")).toContainText("Changes made since last compile");
+
     expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join("; ")}`).toEqual([]);
     expect(pageErrors, `Unexpected page errors: ${pageErrors.join("; ")}`).toEqual([]);
   });

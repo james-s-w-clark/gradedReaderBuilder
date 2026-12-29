@@ -64,6 +64,7 @@ const el = {
 let compilerConfigured = false;
 let currentPdfUrl: string | null = null;
 let lastTypstSource = "";
+let lastCompiledSource = "";
 let loadedAnkiDeck: AnkiImportSummary | null = null;
 let activeTargetVocab: VocabEntry[] = [];
 let activeKnownVocab: VocabEntry[] = [];
@@ -96,6 +97,18 @@ function readLayoutOptions(): ReaderLayoutOptions {
   };
 }
 
+function syncStaleState(): void {
+  if (!currentPdfUrl) return;
+  const isStale = lastTypstSource !== lastCompiledSource;
+  el.downloadPdfBtn.disabled = isStale;
+  el.downloadPdfBtn.title = isStale ? "Recompile PDF to include your latest changes" : "";
+  el.statusText.classList.toggle("is-stale", isStale);
+  if (isStale) {
+    el.statusText.innerHTML =
+      "Changes made since last compile — click <strong>Compile PDF</strong> to update preview &amp; download.";
+  }
+}
+
 function refreshSourceAndStats(): string {
   const input = readInput();
   const { typstSource, annotated } = generateTypstDocument(input, readLayoutOptions());
@@ -111,6 +124,7 @@ function refreshSourceAndStats(): string {
     `${annotated.orderedVocab.length} vocab matched${unmatchedNote} · ` +
     `${annotated.matchedNames.length} character names`;
 
+  syncStaleState();
   return typstSource;
 }
 
@@ -137,7 +151,10 @@ async function compilePdf(): Promise<void> {
     el.emptyState.hidden = true;
     el.pdfFrame.hidden = false;
     el.pdfFrame.src = currentPdfUrl;
+    lastCompiledSource = typstSource;
     el.downloadPdfBtn.disabled = false;
+    el.downloadPdfBtn.title = "";
+    el.statusText.classList.remove("is-stale");
 
     const elapsed = Math.round(performance.now() - t0);
     const kb = (pdfBytes.length / 1024).toFixed(1);
