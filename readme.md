@@ -58,4 +58,5 @@ Pushing to `master` automatically builds and deploys `web/dist/` to GitHub Pages
 ## Docs
 
 - [`AGENTS.md`](./AGENTS.md) — Architecture invariants, Typst single-pass rules, and verification commands.
+- [`docs/IDEAS.md`](./docs/IDEAS.md) — L2A & product roadmap (Tufte-style wide-margin glosses, chapter retrieval exercises, PDF-as-save-point sequels, grammar patterns, and ThunderCards audio bridge).
 - [`docs/LEGACY_AUDIT.md`](./docs/LEGACY_AUDIT.md) — Synthesis of all 5 historical repos (2017–2023) and why Typst-WASM replaced the 2-pass XeLaTeX + PDFBox pipeline.
